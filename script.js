@@ -969,15 +969,27 @@ function displayTimetable(data) {
     if (timetableDisplay) {
         timetableDisplay.classList.remove('hidden');
         
+        // Check if this is a demo/fallback timetable
+        const isDemoMode = data.isDemo || false;
+        const headerIcon = isDemoMode ? '🎯' : '🤖';
+        const headerText = isDemoMode ? 'Demo Timetable (API Quota Reached)' : 'AI Generated Timetable';
+        const demoNotice = isDemoMode ? `
+            <div class="demo-notice">
+                ℹ️ This is a demo timetable generated due to API quota limits. 
+                The real AI will generate optimized schedules based on your actual data.
+            </div>
+        ` : '';
+        
         // Generate clean HTML layout for timetable
         const timetableHtml = generateTimetableHTML(data.timetable);
         const summaryHtml = generateSummaryHTML(data);
         
         timetableDisplay.innerHTML = `
             <div class="timetable-header">
-                <h3>🤖 AI Generated Timetable</h3>
+                <h3>${headerIcon} ${headerText}</h3>
                 <p class="text-secondary">Generated on ${new Date(data.timestamp).toLocaleString()}</p>
                 <p class="text-secondary">Generation ID: <code>${data.generationId}</code></p>
+                ${demoNotice}
             </div>
             
             ${summaryHtml}

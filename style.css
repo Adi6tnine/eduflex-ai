@@ -876,6 +876,24 @@ body {
   margin-top: var(--space-8);
 }
 
+/* Demo Notice */
+.demo-notice {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  border: 2px solid #f59e0b;
+  border-radius: var(--radius-xl);
+  padding: var(--space-4) var(--space-6);
+  margin: var(--space-4) 0;
+  color: #92400e;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+}
+
+.dark-theme .demo-notice {
+  background: linear-gradient(135deg, #451a03, #78350f);
+  border-color: #d97706;
+  color: #fbbf24;
+}
+
 /* Error Messages */
 .error-message {
   text-align: center;
