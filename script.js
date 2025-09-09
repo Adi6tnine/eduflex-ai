@@ -1,85 +1,133 @@
-// EduFlex AI - Full-Stack JavaScript with Supabase Integration
-// Smart India Hackathon 2025 - AI Timetabling System
+// EduFlex AI - Professional Full-Stack JavaScript
+// Smart India Hackathon 2025 - Fixed and Enhanced
 
-// Supabase client will be initialized from backend config
 let supabase;
+let isInitialized = false;
 
 document.addEventListener('DOMContentLoaded', async function() {
-    // Initialize Supabase with credentials from backend
-    await initializeSupabase();
+    console.log('🚀 EduFlex AI initializing...');
     
     // Initialize all components
     initializeTheme();
     initializeForms();
     initializeNavigation();
     
-    // Load existing data from Supabase
-    await loadAllData();
+    // Try to initialize Supabase
+    await initializeSupabase();
+    
+    console.log('✅ EduFlex AI ready!');
 });
 
 /**
- * Initialize Supabase client with credentials from backend
- */
-async function initializeSupabase() {
-    try {
-        // Get Supabase credentials from backend environment
-        const response = await fetch('/api/config');
-        if (response.ok) {
-            const config = await response.json();
-            supabase = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
-        } else {
-            // Fallback: Initialize with placeholder (will be handled in production)
-            console.warn('Could not fetch Supabase config from backend, using fallback');
-            supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        }
-        console.log('✅ Supabase client initialized');
-    } catch (error) {
-        console.error('❌ Failed to initialize Supabase:', error);
-        // Initialize with fallback
-        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    }
-}
-
-/**
- * Initialize theme toggle functionality
+ * Initialize theme toggle functionality - FIXED
  */
 function initializeTheme() {
     const themeToggle = document.getElementById('theme-toggle');
     const body = document.body;
     
-    themeToggle.addEventListener('click', function() {
-        body.classList.toggle('dark-theme');
-        themeToggle.textContent = body.classList.contains('dark-theme') ? '☀️' : '🌙';
-        localStorage.setItem('theme', body.classList.contains('dark-theme') ? 'dark' : 'light');
-    });
-    
-    // Load saved theme
-    const savedTheme = localStorage.getItem('theme');
+    // Load saved theme first
+    const savedTheme = localStorage.getItem('eduflex-theme');
     if (savedTheme === 'dark') {
         body.classList.add('dark-theme');
         themeToggle.textContent = '☀️';
+    } else {
+        themeToggle.textContent = '🌙';
+    }
+    
+    // Add click handler
+    themeToggle.addEventListener('click', function() {
+        body.classList.toggle('dark-theme');
+        const isDark = body.classList.contains('dark-theme');
+        themeToggle.textContent = isDark ? '☀️' : '🌙';
+        localStorage.setItem('eduflex-theme', isDark ? 'dark' : 'light');
+        
+        showNotification(isDark ? '🌙 Dark mode enabled' : '☀️ Light mode enabled', 'info');
+    });
+    
+    console.log('✅ Theme system initialized');
+}
+
+/**
+ * Initialize Supabase client - FIXED
+ */
+async function initializeSupabase() {
+    try {
+        console.log('🔧 Initializing Supabase...');
+        
+        // Get Supabase config from backend
+        const response = await fetch('/api/config');
+        
+        if (!response.ok) {
+            throw new Error('Failed to get Supabase config');
+        }
+        
+        const config = await response.json();
+        console.log('📡 Got Supabase config:', { 
+            url: config.supabaseUrl?.substring(0, 30) + '...', 
+            hasKey: !!config.supabaseAnonKey 
+        });
+        
+        if (!config.supabaseUrl || !config.supabaseAnonKey) {
+            throw new Error('Missing Supabase credentials');
+        }
+        
+        // Initialize Supabase client
+        supabase = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+        
+        // Test connection
+        const { data, error } = await supabase.from('courses').select('count', { count: 'exact' });
+        
+        if (error) {
+            console.warn('⚠️ Supabase connection test failed:', error.message);
+            showNotification('Database connection failed - using local mode', 'warning');
+            return;
+        }
+        
+        isInitialized = true;
+        console.log('✅ Supabase connected successfully');
+        showNotification('🎉 Database connected successfully!', 'success');
+        
+        // Load existing data
+        await loadAllData();
+        
+    } catch (error) {
+        console.error('❌ Supabase initialization failed:', error);
+        showNotification('Running in demo mode - database not connected', 'warning');
+        
+        // Load demo data
+        loadDemoData();
     }
 }
 
 /**
- * Initialize all form handlers
+ * Initialize all form handlers - FIXED
  */
 function initializeForms() {
     // Courses form
     const coursesForm = document.getElementById('courses-form');
-    coursesForm.addEventListener('submit', handleAddCourse);
+    if (coursesForm) {
+        coursesForm.addEventListener('submit', handleAddCourse);
+    }
     
     // Faculty form
     const facultyForm = document.getElementById('faculty-form');
-    facultyForm.addEventListener('submit', handleAddFaculty);
+    if (facultyForm) {
+        facultyForm.addEventListener('submit', handleAddFaculty);
+    }
     
     // Students form
     const studentsForm = document.getElementById('students-form');
-    studentsForm.addEventListener('submit', handleAddStudent);
+    if (studentsForm) {
+        studentsForm.addEventListener('submit', handleAddStudent);
+    }
     
     // AI Generation
     const generateBtn = document.getElementById('generate-timetable-btn');
-    generateBtn.addEventListener('click', handleGenerateTimetable);
+    if (generateBtn) {
+        generateBtn.addEventListener('click', handleGenerateTimetable);
+    }
+    
+    console.log('✅ Forms initialized');
 }
 
 /**
@@ -90,34 +138,91 @@ function initializeNavigation() {
         link.addEventListener('click', function(e) {
             e.preventDefault();
             const targetId = this.getAttribute('href');
-            document.querySelector(targetId).scrollIntoView({ behavior: 'smooth' });
+            const target = document.querySelector(targetId);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth' });
+            }
         });
     });
+    
+    console.log('✅ Navigation initialized');
 }
 
 /**
- * Load all data from Supabase on page load
+ * Load all data from Supabase
  */
 async function loadAllData() {
+    if (!isInitialized) return;
+    
     try {
+        console.log('📊 Loading data from Supabase...');
+        
         await Promise.all([
             fetchAndDisplayCourses(),
             fetchAndDisplayFaculty(),
             fetchAndDisplayStudents()
         ]);
-        console.log('✅ All data loaded from Supabase');
+        
+        console.log('✅ All data loaded');
     } catch (error) {
         console.error('❌ Error loading data:', error);
-        showNotification('Failed to load data from database', 'error');
+        showNotification('Failed to load data', 'error');
     }
+}
+
+/**
+ * Load demo data when Supabase is not available
+ */
+function loadDemoData() {
+    console.log('📊 Loading demo data...');
+    
+    // Demo courses
+    const demoCourses = [
+        { id: 'demo1', name: 'Data Structures', code: 'CS201', type: 'Lecture' },
+        { id: 'demo2', name: 'Data Structures Lab', code: 'CS201L', type: 'Lab' },
+        { id: 'demo3', name: 'Database Systems', code: 'CS301', type: 'Lecture' }
+    ];
+    
+    // Demo faculty
+    const demoFaculty = [
+        { id: 'demo1', name: 'Dr. Sarah Johnson', email: 'sarah.johnson@university.edu' },
+        { id: 'demo2', name: 'Prof. Michael Chen', email: 'michael.chen@university.edu' }
+    ];
+    
+    // Demo students
+    const demoStudents = [
+        { id: 'demo1', name: 'Alex Thompson', student_id: 'ST2024001' },
+        { id: 'demo2', name: 'Priya Sharma', student_id: 'ST2024002' }
+    ];
+    
+    // Populate tables
+    const coursesTbody = document.getElementById('courses-tbody');
+    const facultyTbody = document.getElementById('faculty-tbody');
+    const studentsTbody = document.getElementById('students-tbody');
+    
+    if (coursesTbody) {
+        coursesTbody.innerHTML = '';
+        demoCourses.forEach(course => addCourseToTable(course));
+    }
+    
+    if (facultyTbody) {
+        facultyTbody.innerHTML = '';
+        demoFaculty.forEach(faculty => addFacultyToTable(faculty));
+    }
+    
+    if (studentsTbody) {
+        studentsTbody.innerHTML = '';
+        demoStudents.forEach(student => addStudentToTable(student));
+    }
+    
+    console.log('✅ Demo data loaded');
 }
 
 // ==================== COURSES FUNCTIONS ====================
 
-/**
- * Fetch courses from Supabase and display in table
- */
 async function fetchAndDisplayCourses() {
+    if (!isInitialized) return;
+    
     try {
         const { data: courses, error } = await supabase
             .from('courses')
@@ -127,11 +232,10 @@ async function fetchAndDisplayCourses() {
         if (error) throw error;
         
         const tbody = document.getElementById('courses-tbody');
-        tbody.innerHTML = '';
-        
-        courses.forEach(course => {
-            addCourseToTable(course);
-        });
+        if (tbody) {
+            tbody.innerHTML = '';
+            courses.forEach(course => addCourseToTable(course));
+        }
         
         console.log(`📚 Loaded ${courses.length} courses`);
     } catch (error) {
@@ -140,87 +244,92 @@ async function fetchAndDisplayCourses() {
     }
 }
 
-/**
- * Add a new course to Supabase
- */
-async function addCourse(courseData) {
-    try {
-        const { data, error } = await supabase
-            .from('courses')
-            .insert([courseData])
-            .select()
-            .single();
-        
-        if (error) throw error;
-        
-        addCourseToTable(data);
-        showNotification('Course added successfully!', 'success');
-        return data;
-    } catch (error) {
-        console.error('Error adding course:', error);
-        showNotification('Failed to add course', 'error');
-        throw error;
-    }
-}
-
-/**
- * Handle course form submission
- */
 async function handleAddCourse(e) {
     e.preventDefault();
     
     const formData = new FormData(e.target);
     const courseData = {
-        name: formData.get('name'),
-        code: formData.get('code'),
+        name: formData.get('name').trim(),
+        code: formData.get('code').trim().toUpperCase(),
         type: formData.get('type')
     };
     
+    // Validate data
+    if (!courseData.name || !courseData.code || !courseData.type) {
+        showNotification('Please fill in all course fields', 'error');
+        return;
+    }
+    
     try {
-        await addCourse(courseData);
+        if (isInitialized) {
+            // Add to Supabase
+            const { data, error } = await supabase
+                .from('courses')
+                .insert([courseData])
+                .select()
+                .single();
+            
+            if (error) throw error;
+            
+            addCourseToTable(data);
+            showNotification('✅ Course added successfully!', 'success');
+        } else {
+            // Demo mode - add to table with fake ID
+            const demoData = { ...courseData, id: 'demo_' + Date.now() };
+            addCourseToTable(demoData);
+            showNotification('✅ Course added (demo mode)', 'success');
+        }
+        
         e.target.reset();
+        
     } catch (error) {
-        // Error already handled in addCourse
+        console.error('Error adding course:', error);
+        showNotification('Failed to add course: ' + error.message, 'error');
     }
 }
 
-/**
- * Add course row to HTML table
- */
 function addCourseToTable(course) {
     const tbody = document.getElementById('courses-tbody');
+    if (!tbody) return;
+    
     const row = document.createElement('tr');
     row.dataset.id = course.id;
     row.innerHTML = `
-        <td>${course.name}</td>
-        <td>${course.code}</td>
+        <td><strong>${course.name}</strong></td>
+        <td><code>${course.code}</code></td>
         <td><span class="course-type ${course.type.toLowerCase()}">${course.type}</span></td>
         <td>
-            <button class="btn btn-danger btn-sm" onclick="deleteCourse('${course.id}')">Delete</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCourse('${course.id}')">
+                🗑️ Delete
+            </button>
         </td>
     `;
     tbody.appendChild(row);
 }
 
-/**
- * Delete course from Supabase and UI
- */
 async function deleteCourse(courseId) {
     if (!confirm('Are you sure you want to delete this course?')) return;
     
     try {
-        const { error } = await supabase
-            .from('courses')
-            .delete()
-            .eq('id', courseId);
-        
-        if (error) throw error;
+        if (isInitialized) {
+            const { error } = await supabase
+                .from('courses')
+                .delete()
+                .eq('id', courseId);
+            
+            if (error) throw error;
+        }
         
         // Remove from UI
         const row = document.querySelector(`tr[data-id="${courseId}"]`);
-        if (row) row.remove();
+        if (row) {
+            row.style.opacity = '0';
+            row.style.transform = 'translateX(-100%)';
+            setTimeout(() => row.remove(), 300);
+        }
         
         showNotification('Course deleted successfully', 'success');
+        
     } catch (error) {
         console.error('Error deleting course:', error);
         showNotification('Failed to delete course', 'error');
@@ -229,10 +338,9 @@ async function deleteCourse(courseId) {
 
 // ==================== FACULTY FUNCTIONS ====================
 
-/**
- * Fetch faculty from Supabase and display in table
- */
 async function fetchAndDisplayFaculty() {
+    if (!isInitialized) return;
+    
     try {
         const { data: faculty, error } = await supabase
             .from('faculty')
@@ -242,11 +350,10 @@ async function fetchAndDisplayFaculty() {
         if (error) throw error;
         
         const tbody = document.getElementById('faculty-tbody');
-        tbody.innerHTML = '';
-        
-        faculty.forEach(member => {
-            addFacultyToTable(member);
-        });
+        if (tbody) {
+            tbody.innerHTML = '';
+            faculty.forEach(member => addFacultyToTable(member));
+        }
         
         console.log(`👨‍🏫 Loaded ${faculty.length} faculty members`);
     } catch (error) {
@@ -255,85 +362,93 @@ async function fetchAndDisplayFaculty() {
     }
 }
 
-/**
- * Add a new faculty member to Supabase
- */
-async function addFaculty(facultyData) {
-    try {
-        const { data, error } = await supabase
-            .from('faculty')
-            .insert([facultyData])
-            .select()
-            .single();
-        
-        if (error) throw error;
-        
-        addFacultyToTable(data);
-        showNotification('Faculty member added successfully!', 'success');
-        return data;
-    } catch (error) {
-        console.error('Error adding faculty:', error);
-        showNotification('Failed to add faculty member', 'error');
-        throw error;
-    }
-}
-
-/**
- * Handle faculty form submission
- */
 async function handleAddFaculty(e) {
     e.preventDefault();
     
     const formData = new FormData(e.target);
     const facultyData = {
-        name: formData.get('name'),
-        email: formData.get('email')
+        name: formData.get('name').trim(),
+        email: formData.get('email').trim().toLowerCase()
     };
     
+    // Validate data
+    if (!facultyData.name || !facultyData.email) {
+        showNotification('Please fill in all faculty fields', 'error');
+        return;
+    }
+    
+    if (!isValidEmail(facultyData.email)) {
+        showNotification('Please enter a valid email address', 'error');
+        return;
+    }
+    
     try {
-        await addFaculty(facultyData);
+        if (isInitialized) {
+            const { data, error } = await supabase
+                .from('faculty')
+                .insert([facultyData])
+                .select()
+                .single();
+            
+            if (error) throw error;
+            
+            addFacultyToTable(data);
+            showNotification('✅ Faculty member added successfully!', 'success');
+        } else {
+            const demoData = { ...facultyData, id: 'demo_' + Date.now() };
+            addFacultyToTable(demoData);
+            showNotification('✅ Faculty member added (demo mode)', 'success');
+        }
+        
         e.target.reset();
+        
     } catch (error) {
-        // Error already handled in addFaculty
+        console.error('Error adding faculty:', error);
+        showNotification('Failed to add faculty member: ' + error.message, 'error');
     }
 }
 
-/**
- * Add faculty row to HTML table
- */
 function addFacultyToTable(faculty) {
     const tbody = document.getElementById('faculty-tbody');
+    if (!tbody) return;
+    
     const row = document.createElement('tr');
     row.dataset.id = faculty.id;
     row.innerHTML = `
-        <td>${faculty.name}</td>
-        <td>${faculty.email}</td>
+        <td><strong>${faculty.name}</strong></td>
+        <td><a href="mailto:${faculty.email}">${faculty.email}</a></td>
         <td>
-            <button class="btn btn-danger btn-sm" onclick="deleteFaculty('${faculty.id}')">Delete</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteFaculty('${faculty.id}')">
+                🗑️ Delete
+            </button>
         </td>
     `;
     tbody.appendChild(row);
 }
 
-/**
- * Delete faculty from Supabase and UI
- */
 async function deleteFaculty(facultyId) {
     if (!confirm('Are you sure you want to delete this faculty member?')) return;
     
     try {
-        const { error } = await supabase
-            .from('faculty')
-            .delete()
-            .eq('id', facultyId);
-        
-        if (error) throw error;
+        if (isInitialized) {
+            const { error } = await supabase
+                .from('faculty')
+                .delete()
+                .eq('id', facultyId);
+            
+            if (error) throw error;
+        }
         
         // Remove from UI
         const row = document.querySelector(`tr[data-id="${facultyId}"]`);
-        if (row) row.remove();
+        if (row) {
+            row.style.opacity = '0';
+            row.style.transform = 'translateX(-100%)';
+            setTimeout(() => row.remove(), 300);
+        }
         
         showNotification('Faculty member deleted successfully', 'success');
+        
     } catch (error) {
         console.error('Error deleting faculty:', error);
         showNotification('Failed to delete faculty member', 'error');
@@ -342,10 +457,9 @@ async function deleteFaculty(facultyId) {
 
 // ==================== STUDENTS FUNCTIONS ====================
 
-/**
- * Fetch students from Supabase and display in table
- */
 async function fetchAndDisplayStudents() {
+    if (!isInitialized) return;
+    
     try {
         const { data: students, error } = await supabase
             .from('students')
@@ -355,11 +469,10 @@ async function fetchAndDisplayStudents() {
         if (error) throw error;
         
         const tbody = document.getElementById('students-tbody');
-        tbody.innerHTML = '';
-        
-        students.forEach(student => {
-            addStudentToTable(student);
-        });
+        if (tbody) {
+            tbody.innerHTML = '';
+            students.forEach(student => addStudentToTable(student));
+        }
         
         console.log(`👨‍🎓 Loaded ${students.length} students`);
     } catch (error) {
@@ -368,85 +481,88 @@ async function fetchAndDisplayStudents() {
     }
 }
 
-/**
- * Add a new student to Supabase
- */
-async function addStudent(studentData) {
-    try {
-        const { data, error } = await supabase
-            .from('students')
-            .insert([studentData])
-            .select()
-            .single();
-        
-        if (error) throw error;
-        
-        addStudentToTable(data);
-        showNotification('Student added successfully!', 'success');
-        return data;
-    } catch (error) {
-        console.error('Error adding student:', error);
-        showNotification('Failed to add student', 'error');
-        throw error;
-    }
-}
-
-/**
- * Handle student form submission
- */
 async function handleAddStudent(e) {
     e.preventDefault();
     
     const formData = new FormData(e.target);
     const studentData = {
-        name: formData.get('name'),
-        student_id: formData.get('student_id')
+        name: formData.get('name').trim(),
+        student_id: formData.get('student_id').trim().toUpperCase()
     };
     
+    // Validate data
+    if (!studentData.name || !studentData.student_id) {
+        showNotification('Please fill in all student fields', 'error');
+        return;
+    }
+    
     try {
-        await addStudent(studentData);
+        if (isInitialized) {
+            const { data, error } = await supabase
+                .from('students')
+                .insert([studentData])
+                .select()
+                .single();
+            
+            if (error) throw error;
+            
+            addStudentToTable(data);
+            showNotification('✅ Student added successfully!', 'success');
+        } else {
+            const demoData = { ...studentData, id: 'demo_' + Date.now() };
+            addStudentToTable(demoData);
+            showNotification('✅ Student added (demo mode)', 'success');
+        }
+        
         e.target.reset();
+        
     } catch (error) {
-        // Error already handled in addStudent
+        console.error('Error adding student:', error);
+        showNotification('Failed to add student: ' + error.message, 'error');
     }
 }
 
-/**
- * Add student row to HTML table
- */
 function addStudentToTable(student) {
     const tbody = document.getElementById('students-tbody');
+    if (!tbody) return;
+    
     const row = document.createElement('tr');
     row.dataset.id = student.id;
     row.innerHTML = `
-        <td>${student.name}</td>
-        <td>${student.student_id}</td>
+        <td><strong>${student.name}</strong></td>
+        <td><code>${student.student_id}</code></td>
         <td>
-            <button class="btn btn-danger btn-sm" onclick="deleteStudent('${student.id}')">Delete</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStudent('${student.id}')">
+                🗑️ Delete
+            </button>
         </td>
     `;
     tbody.appendChild(row);
 }
 
-/**
- * Delete student from Supabase and UI
- */
 async function deleteStudent(studentId) {
     if (!confirm('Are you sure you want to delete this student?')) return;
     
     try {
-        const { error } = await supabase
-            .from('students')
-            .delete()
-            .eq('id', studentId);
-        
-        if (error) throw error;
+        if (isInitialized) {
+            const { error } = await supabase
+                .from('students')
+                .delete()
+                .eq('id', studentId);
+            
+            if (error) throw error;
+        }
         
         // Remove from UI
         const row = document.querySelector(`tr[data-id="${studentId}"]`);
-        if (row) row.remove();
+        if (row) {
+            row.style.opacity = '0';
+            row.style.transform = 'translateX(-100%)';
+            setTimeout(() => row.remove(), 300);
+        }
         
         showNotification('Student deleted successfully', 'success');
+        
     } catch (error) {
         console.error('Error deleting student:', error);
         showNotification('Failed to delete student', 'error');
@@ -455,9 +571,6 @@ async function deleteStudent(studentId) {
 
 // ==================== AI TIMETABLE GENERATION ====================
 
-/**
- * Handle timetable generation button click
- */
 async function handleGenerateTimetable() {
     const generateBtn = document.getElementById('generate-timetable-btn');
     const btnText = document.getElementById('generate-btn-text');
@@ -466,20 +579,26 @@ async function handleGenerateTimetable() {
     try {
         // Show loading state
         generateBtn.disabled = true;
-        btnText.classList.add('hidden');
-        spinner.classList.remove('hidden');
+        if (btnText) btnText.classList.add('hidden');
+        if (spinner) spinner.classList.remove('hidden');
         
-        // Gather all data from Supabase
-        const [coursesData, facultyData, studentsData] = await Promise.all([
-            getAllCourses(),
-            getAllFaculty(),
-            getAllStudents()
-        ]);
+        // Gather all data
+        const coursesData = await getAllCourses();
+        const facultyData = await getAllFaculty();
+        const studentsData = await getAllStudents();
         
         // Validate data
-        if (coursesData.length === 0 || facultyData.length === 0 || studentsData.length === 0) {
-            throw new Error('Please add at least one course, faculty member, and student before generating a timetable.');
+        if (coursesData.length === 0) {
+            throw new Error('Please add at least one course before generating a timetable.');
         }
+        if (facultyData.length === 0) {
+            throw new Error('Please add at least one faculty member before generating a timetable.');
+        }
+        if (studentsData.length === 0) {
+            throw new Error('Please add at least one student before generating a timetable.');
+        }
+        
+        showNotification('🤖 AI is generating your timetable...', 'info');
         
         // Get generation parameters
         const constraints = getGenerationConstraints();
@@ -505,8 +624,10 @@ async function handleGenerateTimetable() {
         
         const result = await response.json();
         
-        // Save timetable to Supabase
-        await saveTimetableToSupabase(result);
+        // Save timetable to Supabase if available
+        if (isInitialized) {
+            await saveTimetableToSupabase(result);
+        }
         
         // Display the generated timetable
         displayTimetable(result);
@@ -520,56 +641,82 @@ async function handleGenerateTimetable() {
     } finally {
         // Hide loading state
         generateBtn.disabled = false;
-        btnText.classList.remove('hidden');
-        spinner.classList.add('hidden');
+        if (btnText) btnText.classList.remove('hidden');
+        if (spinner) spinner.classList.add('hidden');
     }
 }
 
-/**
- * Get all courses from Supabase
- */
 async function getAllCourses() {
-    const { data, error } = await supabase
-        .from('courses')
-        .select('*');
-    
-    if (error) throw error;
-    return data;
+    if (isInitialized) {
+        const { data, error } = await supabase.from('courses').select('*');
+        if (error) throw error;
+        return data;
+    } else {
+        // Return data from table in demo mode
+        const courses = [];
+        const rows = document.querySelectorAll('#courses-tbody tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 3) {
+                courses.push({
+                    name: cells[0].textContent.trim(),
+                    code: cells[1].textContent.trim(),
+                    type: cells[2].textContent.trim()
+                });
+            }
+        });
+        return courses;
+    }
 }
 
-/**
- * Get all faculty from Supabase
- */
 async function getAllFaculty() {
-    const { data, error } = await supabase
-        .from('faculty')
-        .select('*');
-    
-    if (error) throw error;
-    return data;
+    if (isInitialized) {
+        const { data, error } = await supabase.from('faculty').select('*');
+        if (error) throw error;
+        return data;
+    } else {
+        const faculty = [];
+        const rows = document.querySelectorAll('#faculty-tbody tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 2) {
+                faculty.push({
+                    name: cells[0].textContent.trim(),
+                    email: cells[1].textContent.trim()
+                });
+            }
+        });
+        return faculty;
+    }
 }
 
-/**
- * Get all students from Supabase
- */
 async function getAllStudents() {
-    const { data, error } = await supabase
-        .from('students')
-        .select('*');
-    
-    if (error) throw error;
-    return data;
+    if (isInitialized) {
+        const { data, error } = await supabase.from('students').select('*');
+        if (error) throw error;
+        return data;
+    } else {
+        const students = [];
+        const rows = document.querySelectorAll('#students-tbody tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 2) {
+                students.push({
+                    name: cells[0].textContent.trim(),
+                    student_id: cells[1].textContent.trim()
+                });
+            }
+        });
+        return students;
+    }
 }
 
-/**
- * Get generation constraints from form
- */
 function getGenerationConstraints() {
-    const generationName = document.getElementById('generation-name').value;
-    const generationParams = document.getElementById('generation-params').value;
+    const generationName = document.getElementById('generation-name')?.value || 'Untitled Generation';
+    const generationParams = document.getElementById('generation-params')?.value || '';
     
     let constraints = {
-        generationName: generationName || 'Untitled Generation'
+        generationName: generationName
     };
     
     // Parse custom parameters if provided
@@ -585,10 +732,9 @@ function getGenerationConstraints() {
     return constraints;
 }
 
-/**
- * Save generated timetable to Supabase
- */
 async function saveTimetableToSupabase(timetableData) {
+    if (!isInitialized) return;
+    
     try {
         const { data, error } = await supabase
             .from('timetables')
@@ -609,47 +755,43 @@ async function saveTimetableToSupabase(timetableData) {
     }
 }
 
-/**
- * Display the AI-generated timetable
- */
 function displayTimetable(data) {
     const noResults = document.getElementById('no-results');
     const timetableDisplay = document.getElementById('timetable-display');
     
-    noResults.classList.add('hidden');
-    timetableDisplay.classList.remove('hidden');
-    
-    // Generate clean HTML layout for timetable
-    const timetableHtml = generateTimetableHTML(data.timetable);
-    const summaryHtml = generateSummaryHTML(data);
-    
-    timetableDisplay.innerHTML = `
-        <div class="timetable-header">
-            <h3>🤖 AI Generated Timetable</h3>
-            <p class="text-secondary">Generated on ${new Date(data.timestamp).toLocaleString()}</p>
-            <p class="text-secondary">Generation ID: ${data.generationId}</p>
-        </div>
+    if (noResults) noResults.classList.add('hidden');
+    if (timetableDisplay) {
+        timetableDisplay.classList.remove('hidden');
         
-        ${summaryHtml}
+        // Generate clean HTML layout for timetable
+        const timetableHtml = generateTimetableHTML(data.timetable);
+        const summaryHtml = generateSummaryHTML(data);
         
-        <div class="timetable-grid">
-            ${timetableHtml}
-        </div>
+        timetableDisplay.innerHTML = `
+            <div class="timetable-header">
+                <h3>🤖 AI Generated Timetable</h3>
+                <p class="text-secondary">Generated on ${new Date(data.timestamp).toLocaleString()}</p>
+                <p class="text-secondary">Generation ID: <code>${data.generationId}</code></p>
+            </div>
+            
+            ${summaryHtml}
+            
+            <div class="timetable-grid">
+                ${timetableHtml}
+            </div>
+            
+            <div class="timetable-actions">
+                <button class="btn btn-primary" onclick="exportToPDF()">📄 Export PDF</button>
+                <button class="btn btn-success" onclick="saveToDatabase()">💾 Save to Database</button>
+                <button class="btn btn-secondary" onclick="generateNewTimetable()">🔄 Generate New</button>
+            </div>
+        `;
         
-        <div class="timetable-actions">
-            <button class="btn btn-primary" onclick="exportToPDF()">📄 Export PDF</button>
-            <button class="btn btn-success" onclick="saveToDatabase()">💾 Save to Database</button>
-            <button class="btn btn-secondary" onclick="generateNewTimetable()">🔄 Generate New</button>
-        </div>
-    `;
-    
-    // Scroll to results
-    document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
+        // Scroll to results
+        document.getElementById('results-section')?.scrollIntoView({ behavior: 'smooth' });
+    }
 }
 
-/**
- * Generate clean HTML table for timetable display
- */
 function generateTimetableHTML(timetable) {
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
     const timeSlots = getUniqueTimeSlots(timetable);
@@ -658,8 +800,8 @@ function generateTimetableHTML(timetable) {
         <table class="table timetable-table">
             <thead>
                 <tr>
-                    <th class="time-header">Time</th>
-                    ${days.map(day => `<th class="day-header">${day}</th>`).join('')}
+                    <th class="time-header">⏰ Time</th>
+                    ${days.map(day => `<th class="day-header">📅 ${day}</th>`).join('')}
                 </tr>
             </thead>
             <tbody>
@@ -694,9 +836,6 @@ function generateTimetableHTML(timetable) {
     return html;
 }
 
-/**
- * Generate summary HTML with statistics
- */
 function generateSummaryHTML(result) {
     const summary = result.timetable?.summary || result.summary;
     if (!summary) return '';
@@ -728,9 +867,6 @@ function generateSummaryHTML(result) {
     `;
 }
 
-/**
- * Get unique time slots from timetable
- */
 function getUniqueTimeSlots(timetable) {
     const slots = new Set();
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -747,33 +883,32 @@ function getUniqueTimeSlots(timetable) {
     return Array.from(slots).sort();
 }
 
-/**
- * Show error message in results section
- */
 function showError(message) {
     const timetableDisplay = document.getElementById('timetable-display');
     const noResults = document.getElementById('no-results');
     
-    noResults.classList.add('hidden');
-    timetableDisplay.classList.remove('hidden');
-    timetableDisplay.innerHTML = `
-        <div class="error-message">
-            <h3>❌ Generation Failed</h3>
-            <p>${message}</p>
-            <button class="btn btn-primary" onclick="generateNewTimetable()">🔄 Try Again</button>
-        </div>
-    `;
-    
-    // Scroll to results
-    document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
+    if (noResults) noResults.classList.add('hidden');
+    if (timetableDisplay) {
+        timetableDisplay.classList.remove('hidden');
+        timetableDisplay.innerHTML = `
+            <div class="error-message">
+                <h3>❌ Generation Failed</h3>
+                <p>${message}</p>
+                <button class="btn btn-primary" onclick="generateNewTimetable()">🔄 Try Again</button>
+            </div>
+        `;
+        
+        // Scroll to results
+        document.getElementById('results-section')?.scrollIntoView({ behavior: 'smooth' });
+    }
 }
 
 // ==================== UTILITY FUNCTIONS ====================
 
-/**
- * Show notification to user
- */
 function showNotification(message, type = 'info') {
+    // Remove existing notifications
+    document.querySelectorAll('.notification').forEach(n => n.remove());
+    
     // Create notification element
     const notification = document.createElement('div');
     notification.className = `notification notification-${type}`;
@@ -785,45 +920,47 @@ function showNotification(message, type = 'info') {
     // Show with animation
     setTimeout(() => notification.classList.add('show'), 100);
     
-    // Remove after 3 seconds
+    // Remove after 4 seconds
     setTimeout(() => {
         notification.classList.remove('show');
         setTimeout(() => notification.remove(), 300);
-    }, 3000);
+    }, 4000);
+}
+
+function isValidEmail(email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
 }
 
 // ==================== ACTION BUTTONS ====================
 
-/**
- * Export timetable to PDF
- */
 window.exportToPDF = function() {
-    showNotification('PDF export feature coming soon!', 'info');
+    showNotification('📄 PDF export feature coming soon!', 'info');
 };
 
-/**
- * Manual save to database (already auto-saved)
- */
 window.saveToDatabase = function() {
-    showNotification('Timetable already saved to database!', 'success');
+    if (isInitialized) {
+        showNotification('💾 Timetable already saved to database!', 'success');
+    } else {
+        showNotification('💾 Database not connected - running in demo mode', 'warning');
+    }
 };
 
-/**
- * Generate new timetable
- */
 window.generateNewTimetable = function() {
     const noResults = document.getElementById('no-results');
     const timetableDisplay = document.getElementById('timetable-display');
     
-    noResults.classList.remove('hidden');
-    timetableDisplay.classList.add('hidden');
+    if (noResults) noResults.classList.remove('hidden');
+    if (timetableDisplay) timetableDisplay.classList.add('hidden');
     
     // Clear generation form
-    document.getElementById('generation-name').value = '';
-    document.getElementById('generation-params').value = '';
+    const generationName = document.getElementById('generation-name');
+    const generationParams = document.getElementById('generation-params');
+    if (generationName) generationName.value = '';
+    if (generationParams) generationParams.value = '';
     
     // Scroll back to AI hub
-    document.getElementById('ai-hub').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('ai-hub')?.scrollIntoView({ behavior: 'smooth' });
 };
 
 // ==================== GLOBAL FUNCTIONS ====================
@@ -832,3 +969,5 @@ window.generateNewTimetable = function() {
 window.deleteCourse = deleteCourse;
 window.deleteFaculty = deleteFaculty;
 window.deleteStudent = deleteStudent;
+
+console.log('🚀 EduFlex AI script loaded successfully!');

@@ -299,8 +299,18 @@ async function startServer() {
     
     // Config endpoint for frontend to get Supabase credentials
     app.get('/api/config', (req, res) => {
+        // Clean the Supabase URL to remove any database credentials
+        let cleanUrl = process.env.SUPABASE_URL;
+        if (cleanUrl && cleanUrl.includes('postgresql://')) {
+            // Extract project reference from database URL and convert to API URL
+            const match = cleanUrl.match(/db\.(\w+)\.supabase\.co/);
+            if (match) {
+                cleanUrl = `https://${match[1]}.supabase.co`;
+            }
+        }
+        
         res.json({
-            supabaseUrl: process.env.SUPABASE_URL,
+            supabaseUrl: cleanUrl,
             supabaseAnonKey: process.env.SUPABASE_ANON_KEY
         });
     });
