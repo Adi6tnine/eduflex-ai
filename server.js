@@ -50,28 +50,28 @@ async function loadApiHandler() {
                     });
                 }
 
-                // Get OpenAI API key
-                const openaiApiKey = process.env.OPENAI_API_KEY;
+                // Get Gemini API key
+                const geminiApiKey = process.env.GEMINI_API_KEY;
                 
-                if (!openaiApiKey) {
-                    console.error('OpenAI API key not found in environment variables');
+                if (!geminiApiKey) {
+                    console.error('Gemini API key not found in environment variables');
                     return res.status(500).json({ 
-                        error: 'Server configuration error: Missing API credentials' 
+                        error: 'Server configuration error: Missing Gemini API credentials' 
                     });
                 }
 
                 // Build prompt
                 const prompt = buildSchedulingPrompt(courses, faculty, students, constraints);
 
-                // Call OpenAI
-                const openaiResponse = await callOpenAI(prompt, openaiApiKey);
+                // Call Gemini
+                const geminiResponse = await callGemini(prompt, geminiApiKey);
                 
-                if (!openaiResponse.success) {
-                    throw new Error(openaiResponse.error);
+                if (!geminiResponse.success) {
+                    throw new Error(geminiResponse.error);
                 }
 
                 // Process response
-                const generatedTimetable = parseAndValidateTimetable(openaiResponse.data);
+                const generatedTimetable = parseAndValidateTimetable(geminiResponse.data);
                 
                 return res.status(200).json({
                     success: true,
@@ -178,47 +178,76 @@ Return a valid JSON object with this exact structure:
 Generate the optimal timetable now:`;
 }
 
-async function callOpenAI(prompt, apiKey) {
+async function callGemini(prompt, apiKey) {
     try {
-        const fetch = (await import('node-fetch')).default;
+        const { GoogleGenerativeAI } = require('@google/generative-ai');
         
-        const response = await fetch('https://api.openai.com/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${apiKey}`
-            },
-            body: JSON.stringify({
-                model: 'gpt-4',
-                messages: [
-                    {
-                        role: 'system',
-                        content: 'You are a university scheduling expert. Generate optimal timetables in valid JSON format only.'
-                    },
-                    {
-                        role: 'user',
-                        content: prompt
-                    }
-                ],
-                max_tokens: 2000,
+        // Initialize Gemini AI with API key
+        const genAI = new GoogleGenerativeAI(apiKey);
+        
+        // Get the Gemini Pro model
+        const model = genAI.getGenerativeModel({ 
+            model: "gemini-1.5-pro",
+            generationConfig: {
                 temperature: 0.3,
-                response_format: { type: "json_object" }
-            })
+                topP: 0.95,
+                topK: 40,
+                maxOutputTokens: 4096,
+            }
         });
 
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(`OpenAI API error: ${errorData.error?.message || 'Unknown error'}`);
-        }
+        // Enhanced prompt for better Gemini response
+        const enhancedPrompt = `You are an expert university timetable scheduling AI. 
 
-        const data = await response.json();
+TASK: Generate an optimal weekly timetable in the EXACT JSON format below.
+
+${prompt}
+
+CRITICAL REQUIREMENTS:
+1. Return ONLY valid JSON, no markdown, no additional text
+2. Use exactly this structure - do not deviate
+3. Ensure no scheduling conflicts (same faculty/room/time)
+4. Assign realistic room numbers (Room-101, Lab-A, etc.)
+5. Include proper course-faculty mapping
+6. Generate meaningful summary statistics
+
+Expected JSON format:
+{
+  "timetable": {
+    "Monday": [{"time": "09:00-10:00", "course": "Course Name", "faculty": "Faculty Name", "type": "Class|Lab|Other", "room": "Room-101"}],
+    "Tuesday": [...],
+    "Wednesday": [...],
+    "Thursday": [...],
+    "Friday": [...]
+  },
+  "summary": {
+    "totalClasses": 25,
+    "facultyUtilization": "85%",
+    "constraintsViolated": [],
+    "recommendations": ["Add break between consecutive labs", "Consider faculty workload distribution"]
+  },
+  "generationId": "gen_${Date.now()}",
+  "timestamp": "${new Date().toISOString()}"
+}
+
+Generate the optimal timetable now:`;
+
+        const result = await model.generateContent(enhancedPrompt);
+        const response = result.response;
+        const text = response.text();
+
+        // Clean and parse the JSON response
+        let cleanedText = text.trim();
         
-        if (!data.choices || !data.choices[0] || !data.choices[0].message) {
-            throw new Error('Invalid response format from OpenAI API');
+        // Remove any markdown formatting if present
+        if (cleanedText.startsWith('```json')) {
+            cleanedText = cleanedText.replace(/```json\n?/, '').replace(/\n?```$/, '');
+        } else if (cleanedText.startsWith('```')) {
+            cleanedText = cleanedText.replace(/```\n?/, '').replace(/\n?```$/, '');
         }
-
-        const content = data.choices[0].message.content;
-        const parsedContent = JSON.parse(content);
+        
+        // Try to parse the JSON
+        const parsedContent = JSON.parse(cleanedText);
 
         return {
             success: true,
@@ -226,7 +255,7 @@ async function callOpenAI(prompt, apiKey) {
         };
 
     } catch (error) {
-        console.error('OpenAI API call failed:', error);
+        console.error('Gemini API call failed:', error);
         return {
             success: false,
             error: error.message
@@ -283,7 +312,7 @@ function generateUniqueId() {
 
 // Initialize and start server
 async function startServer() {
-    // Install node-fetch for OpenAI API calls
+    // Install node-fetch for API calls
     try {
         await import('node-fetch');
     } catch (e) {
