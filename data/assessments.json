@@ -1,0 +1,50 @@
+[
+  {
+    "id": "id_1757395454946_v36o2pb71",
+    "title": "Mid-Term Exam",
+    "type": "Mid-Term",
+    "course_id": "id_1757394228717_whraimhl1",
+    "faculty_id": "id_1757394279712_og7pvept5",
+    "scheduled_date": "2024-12-15",
+    "scheduled_time": "10:00",
+    "duration_minutes": 120,
+    "total_marks": 100,
+    "weightage": 30,
+    "room": "Room-101",
+    "instructions": "Bring calculator and ID",
+    "status": "Scheduled",
+    "created_at": "2025-09-09T05:24:14.949Z"
+  },
+  {
+    "id": "id_1757395557619_06kwsjyfz",
+    "title": "mst",
+    "type": "Mid-Term",
+    "course_id": "id_1757394228717_whraimhl1",
+    "faculty_id": "id_1757394296940_ho7rb20z6",
+    "scheduled_date": "2025-09-09",
+    "scheduled_time": "10:55",
+    "duration_minutes": 60,
+    "total_marks": 100,
+    "weightage": 20,
+    "room": "101",
+    "instructions": null,
+    "status": "Scheduled",
+    "created_at": "2025-09-09T05:25:57.619Z"
+  },
+  {
+    "id": "id_1757395599264_76jjh93xl",
+    "title": "Test Assessment 1757395599262",
+    "type": "Quiz",
+    "course_id": "id_1757394228717_whraimhl1",
+    "faculty_id": "id_1757394279712_og7pvept5",
+    "scheduled_date": "2024-12-20",
+    "scheduled_time": "14:00",
+    "duration_minutes": 60,
+    "total_marks": 50,
+    "weightage": 15,
+    "room": "Room-201",
+    "instructions": "Test assessment instructions",
+    "status": "Scheduled",
+    "created_at": "2025-09-09T05:26:39.264Z"
+  }
+]

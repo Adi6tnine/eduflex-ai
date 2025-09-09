@@ -1,0 +1,281 @@
+[
+  {
+    "id": "id_1757395414392_ewd9oxv75",
+    "details": {
+      "success": true,
+      "timetable": {
+        "timetable": {
+          "Monday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ARZOO RAHMAN",
+              "type": "Lecture",
+              "room": "Room-101"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Test Course (TEST001)",
+              "faculty": "Dr. John Smith",
+              "type": "Lecture",
+              "room": "Room-102"
+            }
+          ],
+          "Tuesday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ARZOO RAHMAN",
+              "type": "Lecture",
+              "room": "Room-101"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Test Course 1757395048225 (TEST8225)",
+              "faculty": "Dr. John Smith",
+              "type": "Lecture",
+              "room": "Room-102"
+            }
+          ],
+          "Wednesday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ARZOO RAHMAN",
+              "type": "Lecture",
+              "room": "Room-101"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Data Structures (CS201)",
+              "faculty": "Dr. John Smith",
+              "type": "undefined",
+              "room": "Room-103"
+            }
+          ],
+          "Thursday": [],
+          "Friday": []
+        },
+        "summary": {
+          "totalClasses": 6,
+          "facultyUtilization": "50%",
+          "constraintsViolated": [],
+          "recommendations": [
+            "Add more courses to utilize available time slots",
+            "Consider assigning specific rooms for Data Structures (CS201)"
+          ]
+        },
+        "validation": {
+          "status": "success",
+          "timestamp": "2025-09-09T05:23:34.366Z"
+        }
+      },
+      "generationId": "gen_1757395414366_2kqwtejcb",
+      "timestamp": "2025-09-09T05:23:34.366Z",
+      "metadata": {
+        "coursesCount": 6,
+        "facultyCount": 2,
+        "studentsCount": 2,
+        "constraintsApplied": 2
+      }
+    },
+    "generation_id": "gen_1757395414366_2kqwtejcb",
+    "created_at": "2025-09-09T05:23:34.392Z"
+  },
+  {
+    "id": "id_1757396466547_hm3qamhip",
+    "details": {
+      "success": true,
+      "timetable": {
+        "timetable": {
+          "Monday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ARZOO RAHMAN",
+              "type": "Lecture",
+              "room": "Room-101"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Test Course (TEST001)",
+              "faculty": "Dr. John Smith",
+              "type": "Lecture",
+              "room": "Room-102"
+            }
+          ],
+          "Tuesday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ARZOO RAHMAN",
+              "type": "Lecture",
+              "room": "Room-101"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Test Course 1757395602056 (TEST2056)",
+              "faculty": "ADARSH KUMAR",
+              "type": "Lecture",
+              "room": "Room-102"
+            }
+          ],
+          "Wednesday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ARZOO RAHMAN",
+              "type": "Lecture",
+              "room": "Room-101"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Data Structures (CS201)",
+              "faculty": "Dr. John Smith",
+              "type": "undefined",
+              "room": "Room-103"
+            }
+          ],
+          "Thursday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ADARSH KUMAR",
+              "type": "Lab",
+              "room": "Lab-A"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Test Course 1757395048225 (TEST8225)",
+              "faculty": "ADARSH KUMAR",
+              "type": "Lecture",
+              "room": "Room-102"
+            }
+          ],
+          "Friday": []
+        },
+        "summary": {
+          "totalClasses": 8,
+          "facultyUtilization": "62.5%",
+          "constraintsViolated": [],
+          "recommendations": [
+            "Consider adding more classes to utilize faculty time more efficiently",
+            "Schedule remaining courses (Data Structures) and distribute them evenly across the week"
+          ]
+        },
+        "validation": {
+          "status": "success",
+          "timestamp": "2025-09-09T05:41:06.393Z"
+        }
+      },
+      "generationId": "gen_1757396466403_22wh9ngkr",
+      "timestamp": "2025-09-09T05:41:06.404Z",
+      "metadata": {
+        "coursesCount": 8,
+        "facultyCount": 3,
+        "studentsCount": 2,
+        "constraintsApplied": 2
+      }
+    },
+    "generation_id": "gen_1757396466403_22wh9ngkr",
+    "created_at": "2025-09-09T05:41:06.547Z"
+  },
+  {
+    "id": "id_1757397100008_fk8xea6wo",
+    "details": {
+      "success": true,
+      "timetable": {
+        "timetable": {
+          "Monday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ARZOO RAHMAN",
+              "type": "Lecture",
+              "room": "Room-101"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Test Course (TEST001)",
+              "faculty": "Dr. John Smith",
+              "type": "Lecture",
+              "room": "Room-102"
+            }
+          ],
+          "Tuesday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ARZOO RAHMAN",
+              "type": "Lecture",
+              "room": "Room-101"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Test Course 1757395602056 (TEST2056)",
+              "faculty": "ADARSH KUMAR",
+              "type": "Lecture",
+              "room": "Room-102"
+            }
+          ],
+          "Wednesday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ARZOO RAHMAN",
+              "type": "Lecture",
+              "room": "Room-101"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Data Structures (CS201)",
+              "faculty": "Dr. John Smith",
+              "type": "undefined",
+              "room": "Room-103"
+            }
+          ],
+          "Thursday": [
+            {
+              "time": "9:00-10:00",
+              "course": "DBMS (24SMT102)",
+              "faculty": "ADARSH KUMAR",
+              "type": "Lab",
+              "room": "Lab-A"
+            },
+            {
+              "time": "10:30-11:30",
+              "course": "Test Course 1757395048225 (TEST8225)",
+              "faculty": "ADARSH KUMAR",
+              "type": "Lecture",
+              "room": "Room-102"
+            }
+          ],
+          "Friday": []
+        },
+        "summary": {
+          "totalClasses": 7,
+          "facultyUtilization": "50%",
+          "constraintsViolated": [],
+          "recommendations": [
+            "Consider adding more courses to fill the remaining time slots.",
+            "Explore alternative room assignments for better utilization."
+          ]
+        },
+        "validation": {
+          "status": "success",
+          "timestamp": "2025-09-09T05:51:40.001Z"
+        }
+      },
+      "generationId": "gen_1757397100001_9zj36cvmv",
+      "timestamp": "2025-09-09T05:51:40.001Z",
+      "metadata": {
+        "coursesCount": 8,
+        "facultyCount": 3,
+        "studentsCount": 2,
+        "constraintsApplied": 2
+      }
+    },
+    "generation_id": "gen_1757397100001_9zj36cvmv",
+    "created_at": "2025-09-09T05:51:40.009Z"
+  }
+]

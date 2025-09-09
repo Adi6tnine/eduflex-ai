@@ -1,0 +1,96 @@
+[
+  {
+    "id": "id_1757394228717_whraimhl1",
+    "name": "Data Structures",
+    "code": "CS201",
+    "credits": 4,
+    "department": "Computer Science",
+    "semester": 3,
+    "category": "Core",
+    "is_multidisciplinary": false,
+    "description": "Introduction to data structures and algorithms",
+    "created_at": "2025-09-09T05:03:48.718Z"
+  },
+  {
+    "id": "id_1757394270043_h7xxpcspv",
+    "name": "DBMS",
+    "code": "24SMT102",
+    "type": "Lecture",
+    "category": "Core",
+    "credits": 3,
+    "department": "COMP",
+    "semester": 1,
+    "is_multidisciplinary": false,
+    "description": null,
+    "created_at": "2025-09-09T05:04:30.043Z"
+  },
+  {
+    "id": "id_1757394342754_0mvjgtmjp",
+    "name": "DBMS",
+    "code": "24SMT102",
+    "type": "Lecture",
+    "category": "Core",
+    "credits": 3,
+    "department": "COMP",
+    "semester": 1,
+    "is_multidisciplinary": false,
+    "description": null,
+    "created_at": "2025-09-09T05:05:42.755Z"
+  },
+  {
+    "id": "id_1757394797490_7fpc1zi3q",
+    "name": "DBMS",
+    "code": "24SMT102",
+    "type": "Lecture",
+    "category": "Core",
+    "credits": 3,
+    "department": "COMP",
+    "semester": 1,
+    "is_multidisciplinary": false,
+    "description": null,
+    "created_at": "2025-09-09T05:13:17.492Z"
+  },
+  {
+    "id": "id_1757394921369_ewrf0d1pe",
+    "name": "Test Course",
+    "code": "TEST001",
+    "type": "Lecture",
+    "category": "Core",
+    "credits": 3,
+    "department": "Computer Science",
+    "created_at": "2025-09-09T05:15:21.372Z"
+  },
+  {
+    "id": "id_1757395048231_3393fzfku",
+    "name": "Test Course 1757395048225",
+    "code": "TEST8225",
+    "type": "Lecture",
+    "category": "Core",
+    "credits": 3,
+    "department": "Computer Science",
+    "created_at": "2025-09-09T05:17:28.232Z"
+  },
+  {
+    "id": "id_1757395602099_cm0pds3xs",
+    "name": "Test Course 1757395602056",
+    "code": "TEST2056",
+    "type": "Lecture",
+    "category": "Core",
+    "credits": 3,
+    "department": "Computer Science",
+    "created_at": "2025-09-09T05:26:42.099Z"
+  },
+  {
+    "id": "id_1757396343697_hab78ftra",
+    "name": "DBMS",
+    "code": "24SMT102",
+    "type": "Lab",
+    "category": "Core",
+    "credits": 3,
+    "department": "COMP",
+    "semester": 1,
+    "is_multidisciplinary": false,
+    "description": null,
+    "created_at": "2025-09-09T05:39:03.698Z"
+  }
+]

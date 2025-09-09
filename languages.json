@@ -99,6 +99,8 @@
       "assessmentSlots": "Assessment Slots",
       "otherActivities": "Other (Seminars, Workshops)",
       "advancedParameters": "Advanced Parameters (JSON)",
+      "workingDays": "Working Days",
+      "selectDays": "Select Working Days",
       "generateTimetable": "Generate Timetable",
       "generating": "Generating..."
     },
@@ -162,7 +164,9 @@
       "success": "Success!",
       "error": "Error",
       "warning": "Warning",
-      "info": "Information"
+      "info": "Information",
+      "primary": "Primary",
+      "secondary": "Secondary"
     }
   },
   "hi": {
@@ -265,6 +269,8 @@
       "assessmentSlots": "मूल्यांकन स्लॉट",
       "otherActivities": "अन्य (सेमिनार, कार्यशालाएं)",
       "advancedParameters": "उन्नत पैरामीटर (JSON)",
+      "workingDays": "कार्य दिवस",
+      "selectDays": "कार्य दिवस चुनें",
       "generateTimetable": "समय सारणी बनाएं",
       "generating": "बनाई जा रही है..."
     },
@@ -328,7 +334,9 @@
       "success": "सफलता!",
       "error": "त्रुटि",
       "warning": "चेतावनी",
-      "info": "जानकारी"
+      "info": "जानकारी",
+      "primary": "प्राथमिक",
+      "secondary": "द्वितीयक"
     }
   }
 }

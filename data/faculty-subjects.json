@@ -1,0 +1,37 @@
+[
+  {
+    "id": "id_1757394383284_7woq0dmlb",
+    "faculty_id": "id_1757394279712_og7pvept5",
+    "course_id": "id_1757394228717_whraimhl1",
+    "is_primary": false,
+    "created_at": "2025-09-09T05:06:23.284Z"
+  },
+  {
+    "id": "id_1757394743543_vbvp8cncg",
+    "faculty_id": "id_1757394279712_og7pvept5",
+    "course_id": "id_1757394228717_whraimhl1",
+    "is_primary": false,
+    "created_at": "2025-09-09T05:12:23.544Z"
+  },
+  {
+    "id": "id_1757394751484_broonkwtz",
+    "faculty_id": "id_1757394296940_ho7rb20z6",
+    "course_id": "id_1757394270043_h7xxpcspv",
+    "is_primary": false,
+    "created_at": "2025-09-09T05:12:31.484Z"
+  },
+  {
+    "id": "id_1757394991639_nxm9n62wp",
+    "faculty_id": "id_1757394279712_og7pvept5",
+    "course_id": "id_1757394921369_ewrf0d1pe",
+    "is_primary": false,
+    "created_at": "2025-09-09T05:16:31.640Z"
+  },
+  {
+    "id": "id_1757396376865_mfdit6lsh",
+    "faculty_id": "id_1757396352950_v9bcwiplm",
+    "course_id": "id_1757394228717_whraimhl1",
+    "is_primary": false,
+    "created_at": "2025-09-09T05:39:36.865Z"
+  }
+]

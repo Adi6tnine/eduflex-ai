@@ -1,0 +1,42 @@
+[
+  {
+    "id": "id_1757395397109_6ckh7v0rp",
+    "student_id": "id_1757394308531_d6ft7mryz",
+    "course_id": "id_1757394228717_whraimhl1",
+    "enrollment_type": "Elective",
+    "academic_year": "2024-25",
+    "semester": "Odd",
+    "status": "Enrolled",
+    "created_at": "2025-09-09T05:23:17.109Z"
+  },
+  {
+    "id": "id_1757395523533_0bb12icgk",
+    "student_id": "id_1757394308531_d6ft7mryz",
+    "course_id": "id_1757394228717_whraimhl1",
+    "enrollment_type": "Elective",
+    "academic_year": "2025-26",
+    "semester": "Odd",
+    "status": "Enrolled",
+    "created_at": "2025-09-09T05:25:23.535Z"
+  },
+  {
+    "id": "id_1757395601431_t408i4692",
+    "student_id": "id_1757394308531_d6ft7mryz",
+    "course_id": "id_1757394228717_whraimhl1",
+    "enrollment_type": "Elective",
+    "academic_year": "2024-25",
+    "semester": "Odd",
+    "status": "Enrolled",
+    "created_at": "2025-09-09T05:26:41.431Z"
+  },
+  {
+    "id": "id_1757396394292_h36825qp1",
+    "student_id": "id_1757395017658_mwvk0tcz8",
+    "course_id": "id_1757395048231_3393fzfku",
+    "enrollment_type": "Elective",
+    "academic_year": "2025-26",
+    "semester": "Odd",
+    "status": "Enrolled",
+    "created_at": "2025-09-09T05:39:54.292Z"
+  }
+]

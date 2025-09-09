@@ -1,0 +1,8 @@
+<svg width="200" height="80" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
+  <!-- Stylized E Logo -->
+  <path d="M20 10 Q20 5 25 5 L35 5 Q40 5 40 10 L40 15 Q40 20 35 20 L30 20 L30 25 Q30 30 35 30 L40 30 Q45 30 45 25 L45 20 Q45 15 40 15 L40 10 Q40 5 35 5 L25 5 Q20 5 20 10 L20 15 Q20 20 25 20 L30 20 L30 25 Q30 30 25 30 L20 30 Q15 30 15 25 L15 20 Q15 15 20 15 L20 10 Z" fill="#2563eb" stroke="#2563eb" stroke-width="2"/>
+  
+  <!-- Text: EduFlex AI -->
+  <text x="60" y="25" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#000000">EduFlex</text>
+  <text x="60" y="45" font-family="Arial, sans-serif" font-size="18" fill="#2563eb">AI</text>
+</svg>

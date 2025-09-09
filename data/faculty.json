@@ -1,0 +1,24 @@
+[
+  {
+    "id": "id_1757394279712_og7pvept5",
+    "name": "ARZOO RAHMAN",
+    "email": "uthats619@gmail.com",
+    "created_at": "2025-09-09T05:04:39.712Z"
+  },
+  {
+    "id": "id_1757394296940_ho7rb20z6",
+    "name": "Dr. John Smith",
+    "email": "john.smith@university.edu",
+    "phone": "+1-555-0123",
+    "department": "Computer Science",
+    "designation": "Professor",
+    "specialization": "Data Structures and Algorithms",
+    "created_at": "2025-09-09T05:04:56.940Z"
+  },
+  {
+    "id": "id_1757396352950_v9bcwiplm",
+    "name": "ADARSH KUMAR",
+    "email": "vl.gamers.49@gmail.com",
+    "created_at": "2025-09-09T05:39:12.950Z"
+  }
+]

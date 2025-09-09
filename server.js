@@ -1,12 +1,19 @@
 // EduFlex AI - Express Server
 // Handles static file serving and API routes for AI timetable generation
 
+// Load environment variables
+require('dotenv').config();
+
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const DataStorage = require('./data-storage');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Initialize data storage
+const dataStorage = new DataStorage();
 
 // Middleware
 app.use(express.json({ limit: '10mb' }));
@@ -385,22 +392,239 @@ async function startServer() {
     // API Routes
     app.post('/api/generate', apiHandler);
     
-    // Config endpoint for frontend to get Supabase credentials
+    // Config endpoint - JSON storage mode
     app.get('/api/config', (req, res) => {
-        // Clean the Supabase URL to remove any database credentials
-        let cleanUrl = process.env.SUPABASE_URL;
-        if (cleanUrl && cleanUrl.includes('postgresql://')) {
-            // Extract project reference from database URL and convert to API URL
-            const match = cleanUrl.match(/db\.(\w+)\.supabase\.co/);
-            if (match) {
-                cleanUrl = `https://${match[1]}.supabase.co`;
-            }
-        }
-        
         res.json({
-            supabaseUrl: cleanUrl,
-            supabaseAnonKey: process.env.SUPABASE_ANON_KEY
+            storageMode: 'json',
+            message: 'Using JSON file storage - no database required',
+            status: 'ready'
         });
+    });
+
+    // ==================== COURSES API ====================
+    app.get('/api/courses', async (req, res) => {
+        try {
+            const courses = await dataStorage.getAllCourses();
+            res.json({ success: true, data: courses });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.post('/api/courses', async (req, res) => {
+        try {
+            const course = await dataStorage.createCourse(req.body);
+            res.json({ success: true, data: course });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.put('/api/courses/:id', async (req, res) => {
+        try {
+            const course = await dataStorage.updateCourse(req.params.id, req.body);
+            if (course) {
+                res.json({ success: true, data: course });
+            } else {
+                res.status(404).json({ success: false, error: 'Course not found' });
+            }
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.delete('/api/courses/:id', async (req, res) => {
+        try {
+            await dataStorage.deleteCourse(req.params.id);
+            res.json({ success: true, message: 'Course deleted successfully' });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    // ==================== FACULTY API ====================
+    app.get('/api/faculty', async (req, res) => {
+        try {
+            const faculty = await dataStorage.getAllFaculty();
+            res.json({ success: true, data: faculty });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.post('/api/faculty', async (req, res) => {
+        try {
+            const member = await dataStorage.createFaculty(req.body);
+            res.json({ success: true, data: member });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.put('/api/faculty/:id', async (req, res) => {
+        try {
+            const member = await dataStorage.updateFaculty(req.params.id, req.body);
+            if (member) {
+                res.json({ success: true, data: member });
+            } else {
+                res.status(404).json({ success: false, error: 'Faculty member not found' });
+            }
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.delete('/api/faculty/:id', async (req, res) => {
+        try {
+            await dataStorage.deleteFaculty(req.params.id);
+            res.json({ success: true, message: 'Faculty member deleted successfully' });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    // ==================== STUDENTS API ====================
+    app.get('/api/students', async (req, res) => {
+        try {
+            const students = await dataStorage.getAllStudents();
+            res.json({ success: true, data: students });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.post('/api/students', async (req, res) => {
+        try {
+            const student = await dataStorage.createStudent(req.body);
+            res.json({ success: true, data: student });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.put('/api/students/:id', async (req, res) => {
+        try {
+            const student = await dataStorage.updateStudent(req.params.id, req.body);
+            if (student) {
+                res.json({ success: true, data: student });
+            } else {
+                res.status(404).json({ success: false, error: 'Student not found' });
+            }
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.delete('/api/students/:id', async (req, res) => {
+        try {
+            await dataStorage.deleteStudent(req.params.id);
+            res.json({ success: true, message: 'Student deleted successfully' });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    // ==================== FACULTY-SUBJECTS API ====================
+    app.get('/api/faculty-subjects', async (req, res) => {
+        try {
+            const assignments = await dataStorage.getFacultySubjectsWithDetails();
+            res.json({ success: true, data: assignments });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.post('/api/faculty-subjects', async (req, res) => {
+        try {
+            const assignment = await dataStorage.createFacultySubject(req.body);
+            res.json({ success: true, data: assignment });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.delete('/api/faculty-subjects/:id', async (req, res) => {
+        try {
+            await dataStorage.deleteFacultySubject(req.params.id);
+            res.json({ success: true, message: 'Faculty-subject assignment deleted successfully' });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    // ==================== STUDENT-COURSES API ====================
+    app.get('/api/student-courses', async (req, res) => {
+        try {
+            const enrollments = await dataStorage.getStudentCoursesWithDetails();
+            res.json({ success: true, data: enrollments });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.post('/api/student-courses', async (req, res) => {
+        try {
+            const enrollment = await dataStorage.createStudentCourse(req.body);
+            res.json({ success: true, data: enrollment });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.delete('/api/student-courses/:id', async (req, res) => {
+        try {
+            await dataStorage.deleteStudentCourse(req.params.id);
+            res.json({ success: true, message: 'Student enrollment deleted successfully' });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    // ==================== ASSESSMENTS API ====================
+    app.get('/api/assessments', async (req, res) => {
+        try {
+            const assessments = await dataStorage.getAssessmentsWithDetails();
+            res.json({ success: true, data: assessments });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.post('/api/assessments', async (req, res) => {
+        try {
+            const assessment = await dataStorage.createAssessment(req.body);
+            res.json({ success: true, data: assessment });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.delete('/api/assessments/:id', async (req, res) => {
+        try {
+            await dataStorage.deleteAssessment(req.params.id);
+            res.json({ success: true, message: 'Assessment deleted successfully' });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    // ==================== TIMETABLES API ====================
+    app.get('/api/timetables', async (req, res) => {
+        try {
+            const timetables = await dataStorage.getAllTimetables();
+            res.json({ success: true, data: timetables });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
+    });
+
+    app.post('/api/timetables', async (req, res) => {
+        try {
+            const timetable = await dataStorage.createTimetable(req.body);
+            res.json({ success: true, data: timetable });
+        } catch (error) {
+            res.status(500).json({ success: false, error: error.message });
+        }
     });
     
     // Serve main page

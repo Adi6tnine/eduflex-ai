@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFlex AI - Test Page</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        #results { margin-top: 20px; padding: 10px; background: #f5f5f5; }
+    </style>
+</head>
+<body>
+    <h1>EduFlex AI - Course Persistence Test</h1>
+    
+    <div class="test-section">
+        <h2>API Connection Test</h2>
+        <button onclick="testApiConnection()">Test API Connection</button>
+        <button onclick="testCoursesApi()">Test Courses API</button>
+        <button onclick="testStudentsApi()">Test Students API</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Course Management Test</h2>
+        <button onclick="addTestCourse()">Add Test Course</button>
+        <button onclick="getAllCourses()">Get All Courses</button>
+        <button onclick="refreshCourses()">Refresh Courses</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Elective Registration Test</h2>
+        <button onclick="testElectiveEnrollment()">Test Elective Enrollment</button>
+        <button onclick="getAllElectives()">Get All Electives</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>Assessment Management Test</h2>
+        <button onclick="testAssessmentCreation()">Test Assessment Creation</button>
+        <button onclick="getAllAssessments()">Get All Assessments</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>AI Generation Test</h2>
+        <button onclick="testAIGeneration()">Test AI Timetable Generation</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>System Status</h2>
+        <button onclick="checkStatus()">Check System Status</button>
+        <button onclick="refreshData()">Refresh All Data</button>
+    </div>
+    
+    <div id="results"></div>
+    
+    <script>
+        function log(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = type;
+            div.innerHTML = `[${new Date().toLocaleTimeString()}] ${message}`;
+            results.appendChild(div);
+            console.log(message);
+        }
+        
+        async function testApiConnection() {
+            try {
+                const response = await fetch('/api/config');
+                const data = await response.json();
+                log(`✅ API Connection: ${data.message}`, 'success');
+            } catch (error) {
+                log(`❌ API Connection Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testCoursesApi() {
+            try {
+                const response = await fetch('/api/courses');
+                const data = await response.json();
+                log(`✅ Courses API: Found ${data.data.length} courses`, 'success');
+                data.data.forEach(course => {
+                    log(`  - ${course.name} (${course.code})`, 'info');
+                });
+            } catch (error) {
+                log(`❌ Courses API Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testStudentsApi() {
+            try {
+                const response = await fetch('/api/students');
+                const data = await response.json();
+                log(`✅ Students API: Found ${data.data.length} students`, 'success');
+                data.data.forEach(student => {
+                    log(`  - ${student.name} (${student.student_id})`, 'info');
+                });
+            } catch (error) {
+                log(`❌ Students API Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function addTestCourse() {
+            try {
+                const testCourse = {
+                    name: `Test Course ${Date.now()}`,
+                    code: `TEST${Date.now().toString().slice(-4)}`,
+                    type: 'Lecture',
+                    category: 'Core',
+                    credits: 3,
+                    department: 'Computer Science'
+                };
+                
+                const response = await fetch('/api/courses', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(testCourse)
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    log(`✅ Test Course Added: ${data.data.name} (${data.data.code})`, 'success');
+                } else {
+                    log(`❌ Failed to add test course: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Add Test Course Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function getAllCourses() {
+            try {
+                const response = await fetch('/api/courses');
+                const data = await response.json();
+                log(`📚 Total Courses: ${data.data.length}`, 'info');
+                data.data.forEach(course => {
+                    log(`  - ${course.name} (${course.code}) - ${course.type || 'Lecture'} - ${course.credits} credits`, 'info');
+                });
+            } catch (error) {
+                log(`❌ Get All Courses Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testElectiveEnrollment() {
+            try {
+                // Get first student and course
+                const studentsResponse = await fetch('/api/students');
+                const studentsData = await studentsResponse.json();
+                const coursesResponse = await fetch('/api/courses');
+                const coursesData = await coursesResponse.json();
+                
+                if (studentsData.data.length === 0 || coursesData.data.length === 0) {
+                    log('❌ Need at least one student and one course for elective enrollment', 'error');
+                    return;
+                }
+                
+                const enrollment = {
+                    student_id: studentsData.data[0].id,
+                    course_id: coursesData.data[0].id,
+                    enrollment_type: 'Elective',
+                    academic_year: '2024-25',
+                    semester: 'Odd',
+                    status: 'Enrolled'
+                };
+                
+                const response = await fetch('/api/student-courses', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(enrollment)
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    log(`✅ Elective Enrollment Created: ${data.data.student?.name} enrolled in ${data.data.course?.name}`, 'success');
+                } else {
+                    log(`❌ Failed to create elective enrollment: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Test Elective Enrollment Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function getAllElectives() {
+            try {
+                const response = await fetch('/api/student-courses');
+                const data = await response.json();
+                log(`🎯 Total Elective Enrollments: ${data.data.length}`, 'info');
+                data.data.forEach(enrollment => {
+                    log(`  - ${enrollment.student?.name} → ${enrollment.course?.name} (${enrollment.enrollment_type})`, 'info');
+                });
+            } catch (error) {
+                log(`❌ Get All Electives Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testAssessmentCreation() {
+            try {
+                // Get first course and faculty
+                const coursesResponse = await fetch('/api/courses');
+                const coursesData = await coursesResponse.json();
+                const facultyResponse = await fetch('/api/faculty');
+                const facultyData = await facultyResponse.json();
+                
+                if (coursesData.data.length === 0 || facultyData.data.length === 0) {
+                    log('❌ Need at least one course and one faculty for assessment creation', 'error');
+                    return;
+                }
+                
+                const assessment = {
+                    title: `Test Assessment ${Date.now()}`,
+                    type: 'Quiz',
+                    course_id: coursesData.data[0].id,
+                    faculty_id: facultyData.data[0].id,
+                    scheduled_date: '2024-12-20',
+                    scheduled_time: '14:00',
+                    duration_minutes: 60,
+                    total_marks: 50,
+                    weightage: 15,
+                    room: 'Room-201',
+                    instructions: 'Test assessment instructions',
+                    status: 'Scheduled'
+                };
+                
+                const response = await fetch('/api/assessments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(assessment)
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    log(`✅ Assessment Created: ${data.data.title} for ${data.data.course?.name}`, 'success');
+                } else {
+                    log(`❌ Failed to create assessment: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Test Assessment Creation Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function getAllAssessments() {
+            try {
+                const response = await fetch('/api/assessments');
+                const data = await response.json();
+                log(`📋 Total Assessments: ${data.data.length}`, 'info');
+                data.data.forEach(assessment => {
+                    log(`  - ${assessment.title} (${assessment.type}) - ${assessment.course?.name} - ${assessment.scheduled_date}`, 'info');
+                });
+            } catch (error) {
+                log(`❌ Get All Assessments Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testAIGeneration() {
+            try {
+                // Get sample data
+                const coursesResponse = await fetch('/api/courses');
+                const coursesData = await coursesResponse.json();
+                const facultyResponse = await fetch('/api/faculty');
+                const facultyData = await facultyResponse.json();
+                const studentsResponse = await fetch('/api/students');
+                const studentsData = await studentsResponse.json();
+                
+                if (coursesData.data.length === 0 || facultyData.data.length === 0 || studentsData.data.length === 0) {
+                    log('❌ Need at least one course, faculty, and student for AI generation', 'error');
+                    return;
+                }
+                
+                const requestData = {
+                    courses: coursesData.data.slice(0, 3), // Use first 3 courses
+                    faculty: facultyData.data.slice(0, 2), // Use first 2 faculty
+                    students: studentsData.data.slice(0, 5), // Use first 5 students
+                    constraints: {
+                        maxHoursPerDay: 6,
+                        breakDuration: 15
+                    }
+                };
+                
+                log('🤖 Generating AI timetable...', 'info');
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestData)
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    log(`✅ AI Timetable Generated Successfully!`, 'success');
+                    log(`  - Generation ID: ${data.generationId}`, 'info');
+                    log(`  - Total Classes: ${data.timetable.summary?.totalClasses || 'N/A'}`, 'info');
+                    log(`  - Faculty Utilization: ${data.timetable.summary?.facultyUtilization || 'N/A'}`, 'info');
+                } else {
+                    log(`❌ AI Generation Failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Test AI Generation Failed: ${error.message}`, 'error');
+            }
+        }
+        
+        // Load the main script to get access to its functions
+        const script = document.createElement('script');
+        script.src = 'script.js';
+        document.head.appendChild(script);
+        
+        // Wait for script to load
+        script.onload = function() {
+            log('✅ Main script loaded successfully', 'success');
+        };
+        
+        script.onerror = function() {
+            log('❌ Failed to load main script', 'error');
+        };
+    </script>
+</body>
+</html>
