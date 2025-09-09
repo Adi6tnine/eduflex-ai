@@ -1,14 +1,7 @@
 // EduFlex AI - Full-Stack JavaScript with Supabase Integration
 // Smart India Hackathon 2025 - AI Timetabling System
 
-// Initialize Supabase client
-const SUPABASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-  ? 'https://your-project-url.supabase.co'  // Will be replaced by environment variables in production
-  : 'https://your-project-url.supabase.co';
-
-const SUPABASE_ANON_KEY = 'your-anon-key-here'; // Will be replaced by environment variables in production
-
-// For Replit environment, we'll get these from the backend
+// Supabase client will be initialized from backend config
 let supabase;
 
 document.addEventListener('DOMContentLoaded', async function() {
