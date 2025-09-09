@@ -297,6 +297,14 @@ async function startServer() {
     // API Routes
     app.post('/api/generate', apiHandler);
     
+    // Config endpoint for frontend to get Supabase credentials
+    app.get('/api/config', (req, res) => {
+        res.json({
+            supabaseUrl: process.env.SUPABASE_URL,
+            supabaseAnonKey: process.env.SUPABASE_ANON_KEY
+        });
+    });
+    
     // Serve main page
     app.get('/', (req, res) => {
         res.sendFile(path.join(__dirname, 'index.html'));
