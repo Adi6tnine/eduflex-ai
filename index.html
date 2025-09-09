@@ -15,6 +15,7 @@
                 <ul>
                     <li><a href="#courses-section">Courses</a></li>
                     <li><a href="#faculty-section">Faculty</a></li>
+                    <li><a href="#faculty-subjects-section">Assignments</a></li>
                     <li><a href="#students-section">Students</a></li>
                     <li><a href="#ai-hub">AI Hub</a></li>
                     <li><a href="#results-section">Results</a></li>
@@ -106,6 +107,58 @@
             </div>
         </section>
 
+        <section id="faculty-subjects-section" class="section">
+            <div class="container">
+                <h2>Faculty-Subject Assignment</h2>
+                <div class="section-content">
+                    <form id="faculty-subjects-form" class="form">
+                        <h3>Assign Subjects to Faculty</h3>
+                        <div class="form-group">
+                            <label for="assign-faculty">Select Faculty</label>
+                            <select id="assign-faculty" name="faculty_id" required>
+                                <option value="">Choose Faculty Member</option>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="assign-course">Select Course</label>
+                            <select id="assign-course" name="course_id" required>
+                                <option value="">Choose Course</option>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="is-primary" name="is_primary">
+                                Primary Instructor for this Course
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-success">
+                            🎯 Assign Subject
+                        </button>
+                    </form>
+
+                    <div class="table-container">
+                        <h3>Faculty-Subject Mappings</h3>
+                        <table id="faculty-subjects-table" class="table">
+                            <thead>
+                                <tr>
+                                    <th>Faculty</th>
+                                    <th>Course</th>
+                                    <th>Course Code</th>
+                                    <th>Primary</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="faculty-subjects-tbody">
+                                <!-- Dynamic content will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section id="students-section" class="section">
             <div class="container">
                 <h2>Students Management</h2>
@@ -155,8 +208,22 @@
                                 <input type="text" id="generation-name" placeholder="e.g., Fall 2024 Schedule">
                             </div>
                             <div class="form-group">
-                                <label for="generation-params">Parameters</label>
-                                <textarea id="generation-params" placeholder='{"constraints": {"max_hours_per_day": 8, "break_duration": 30}}'></textarea>
+                                <label for="timetable-types">Include Entry Types</label>
+                                <div class="checkbox-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="include-class" checked> Class Sessions
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="include-lab" checked> Lab Sessions
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="include-other"> Other (Seminars, Workshops)
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="generation-params">Advanced Parameters (JSON)</label>
+                                <textarea id="generation-params" placeholder='{"maxHoursPerDay": 6, "breakDuration": 15, "preferredStartTime": "09:00", "preferredEndTime": "17:00"}'></textarea>
                             </div>
                             <button id="generate-timetable-btn" class="btn btn-success btn-large">
                                 <span id="generate-btn-text">Generate Timetable</span>

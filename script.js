@@ -115,6 +115,12 @@ function initializeForms() {
         facultyForm.addEventListener('submit', handleAddFaculty);
     }
     
+    // Faculty-subjects form
+    const facultySubjectsForm = document.getElementById('faculty-subjects-form');
+    if (facultySubjectsForm) {
+        facultySubjectsForm.addEventListener('submit', handleAssignFacultySubject);
+    }
+    
     // Students form
     const studentsForm = document.getElementById('students-form');
     if (studentsForm) {
@@ -160,8 +166,13 @@ async function loadAllData() {
         await Promise.all([
             fetchAndDisplayCourses(),
             fetchAndDisplayFaculty(),
-            fetchAndDisplayStudents()
+            fetchAndDisplayStudents(),
+            fetchAndDisplayFacultySubjects()
         ]);
+        
+        // Populate dropdowns
+        populateFacultyDropdown();
+        populateCoursesDropdown();
         
         console.log('✅ All data loaded');
     } catch (error) {
@@ -455,6 +466,191 @@ async function deleteFaculty(facultyId) {
     }
 }
 
+// ==================== FACULTY-SUBJECTS FUNCTIONS ====================
+
+async function fetchAndDisplayFacultySubjects() {
+    if (!isInitialized) return;
+    
+    try {
+        const { data: facultySubjects, error } = await supabase
+            .from('faculty_subjects')
+            .select(`
+                *,
+                faculty:faculty_id (id, name),
+                courses:course_id (id, name, code)
+            `)
+            .order('created_at', { ascending: false });
+        
+        if (error) throw error;
+        
+        const tbody = document.getElementById('faculty-subjects-tbody');
+        if (tbody) {
+            tbody.innerHTML = '';
+            facultySubjects.forEach(assignment => addFacultySubjectToTable(assignment));
+        }
+        
+        console.log(`🎯 Loaded ${facultySubjects.length} faculty-subject assignments`);
+    } catch (error) {
+        console.error('Error fetching faculty-subject assignments:', error);
+        showNotification('Failed to load faculty-subject assignments', 'error');
+    }
+}
+
+async function handleAssignFacultySubject(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const assignmentData = {
+        faculty_id: formData.get('faculty_id'),
+        course_id: formData.get('course_id'),
+        is_primary: document.getElementById('is-primary').checked
+    };
+    
+    // Validate data
+    if (!assignmentData.faculty_id || !assignmentData.course_id) {
+        showNotification('Please select both faculty and course', 'error');
+        return;
+    }
+    
+    try {
+        if (isInitialized) {
+            // Check if assignment already exists
+            const { data: existing } = await supabase
+                .from('faculty_subjects')
+                .select('id')
+                .eq('faculty_id', assignmentData.faculty_id)
+                .eq('course_id', assignmentData.course_id)
+                .single();
+            
+            if (existing) {
+                showNotification('This faculty-course assignment already exists', 'error');
+                return;
+            }
+            
+            const { data, error } = await supabase
+                .from('faculty_subjects')
+                .insert([assignmentData])
+                .select(`
+                    *,
+                    faculty:faculty_id (id, name),
+                    courses:course_id (id, name, code)
+                `)
+                .single();
+            
+            if (error) throw error;
+            
+            addFacultySubjectToTable(data);
+            showNotification('✅ Faculty-subject assignment added successfully!', 'success');
+        } else {
+            showNotification('✅ Assignment added (demo mode)', 'success');
+        }
+        
+        e.target.reset();
+        
+    } catch (error) {
+        console.error('Error assigning faculty-subject:', error);
+        showNotification('Failed to assign faculty-subject: ' + error.message, 'error');
+    }
+}
+
+function addFacultySubjectToTable(assignment) {
+    const tbody = document.getElementById('faculty-subjects-tbody');
+    if (!tbody) return;
+    
+    const row = document.createElement('tr');
+    row.dataset.id = assignment.id;
+    row.innerHTML = `
+        <td><strong>${assignment.faculty?.name || 'Unknown Faculty'}</strong></td>
+        <td>${assignment.courses?.name || 'Unknown Course'}</td>
+        <td><code>${assignment.courses?.code || 'N/A'}</code></td>
+        <td>
+            ${assignment.is_primary 
+                ? '<span class="primary-badge">Primary</span>' 
+                : '<span class="secondary-badge">Secondary</span>'
+            }
+        </td>
+        <td>
+            <button class="btn btn-danger btn-sm" onclick="deleteFacultySubject('${assignment.id}')">
+                🗑️ Remove
+            </button>
+        </td>
+    `;
+    tbody.appendChild(row);
+}
+
+async function deleteFacultySubject(assignmentId) {
+    if (!confirm('Are you sure you want to remove this faculty-subject assignment?')) return;
+    
+    try {
+        if (isInitialized) {
+            const { error } = await supabase
+                .from('faculty_subjects')
+                .delete()
+                .eq('id', assignmentId);
+            
+            if (error) throw error;
+        }
+        
+        // Remove from UI
+        const row = document.querySelector(`tr[data-id="${assignmentId}"]`);
+        if (row) {
+            row.style.opacity = '0';
+            row.style.transform = 'translateX(-100%)';
+            setTimeout(() => row.remove(), 300);
+        }
+        
+        showNotification('Faculty-subject assignment removed successfully', 'success');
+        
+    } catch (error) {
+        console.error('Error removing faculty-subject assignment:', error);
+        showNotification('Failed to remove assignment', 'error');
+    }
+}
+
+async function populateFacultyDropdown() {
+    const select = document.getElementById('assign-faculty');
+    if (!select) return;
+    
+    try {
+        const facultyData = await getAllFaculty();
+        
+        // Clear existing options except the first one
+        select.innerHTML = '<option value="">Choose Faculty Member</option>';
+        
+        facultyData.forEach(faculty => {
+            const option = document.createElement('option');
+            option.value = faculty.id;
+            option.textContent = faculty.name;
+            select.appendChild(option);
+        });
+        
+    } catch (error) {
+        console.error('Error populating faculty dropdown:', error);
+    }
+}
+
+async function populateCoursesDropdown() {
+    const select = document.getElementById('assign-course');
+    if (!select) return;
+    
+    try {
+        const coursesData = await getAllCourses();
+        
+        // Clear existing options except the first one
+        select.innerHTML = '<option value="">Choose Course</option>';
+        
+        coursesData.forEach(course => {
+            const option = document.createElement('option');
+            option.value = course.id;
+            option.textContent = `${course.name} (${course.code})`;
+            select.appendChild(option);
+        });
+        
+    } catch (error) {
+        console.error('Error populating courses dropdown:', error);
+    }
+}
+
 // ==================== STUDENTS FUNCTIONS ====================
 
 async function fetchAndDisplayStudents() {
@@ -715,8 +911,18 @@ function getGenerationConstraints() {
     const generationName = document.getElementById('generation-name')?.value || 'Untitled Generation';
     const generationParams = document.getElementById('generation-params')?.value || '';
     
+    // Get entry type preferences
+    const includeClass = document.getElementById('include-class')?.checked || true;
+    const includeLab = document.getElementById('include-lab')?.checked || true;
+    const includeOther = document.getElementById('include-other')?.checked || false;
+    
     let constraints = {
-        generationName: generationName
+        generationName: generationName,
+        entryTypes: {
+            includeClass,
+            includeLab,
+            includeOther
+        }
     };
     
     // Parse custom parameters if provided
@@ -969,5 +1175,6 @@ window.generateNewTimetable = function() {
 window.deleteCourse = deleteCourse;
 window.deleteFaculty = deleteFaculty;
 window.deleteStudent = deleteStudent;
+window.deleteFacultySubject = deleteFacultySubject;
 
 console.log('🚀 EduFlex AI script loaded successfully!');
