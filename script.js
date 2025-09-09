@@ -1,22 +1,113 @@
-// EduFlex AI - Professional Full-Stack JavaScript
-// Smart India Hackathon 2025 - Fixed and Enhanced
+// EduFlex AI - NEP 2020 Compliant Timetabling System
+// Smart India Hackathon 2025 - Enhanced with Full NEP Compliance
 
 let supabase;
 let isInitialized = false;
+let currentLanguage = 'en';
+let translations = {};
+
+// Load language translations
+async function loadTranslations() {
+    try {
+        const response = await fetch('./languages.json');
+        translations = await response.json();
+        console.log('✅ Translations loaded successfully');
+    } catch (error) {
+        console.error('❌ Failed to load translations:', error);
+        // Fallback to English if translations fail to load
+        translations = { en: {} };
+    }
+}
+
+// Apply translations to the UI
+function applyTranslations(language = 'en') {
+    const elements = document.querySelectorAll('[data-lang-key]');
+    elements.forEach(element => {
+        const key = element.getAttribute('data-lang-key');
+        const translation = getTranslation(key, language);
+        if (translation) {
+            if (element.tagName === 'INPUT' && element.type === 'submit') {
+                element.value = translation;
+            } else {
+                element.textContent = translation;
+            }
+        }
+    });
+    
+    // Update page title
+    document.title = getTranslation('appTitle', language) || 'EduFlex AI - Smart Timetabling System';
+}
+
+// Get translation by key
+function getTranslation(key, language = currentLanguage) {
+    const keys = key.split('.');
+    let value = translations[language];
+    
+    for (const k of keys) {
+        if (value && value[k]) {
+            value = value[k];
+        } else {
+            return null;
+        }
+    }
+    
+    return value;
+}
+
+// Switch language
+function switchLanguage(language) {
+    currentLanguage = language;
+    applyTranslations(language);
+    
+    // Update language toggle button
+    const languageToggle = document.getElementById('language-toggle');
+    if (languageToggle) {
+        languageToggle.textContent = language === 'en' ? '🌐 EN' : '🌐 हि';
+    }
+    
+    // Save preference
+    localStorage.setItem('eduflex-language', language);
+}
 
 document.addEventListener('DOMContentLoaded', async function() {
-    console.log('🚀 EduFlex AI initializing...');
+    console.log('🚀 EduFlex AI NEP 2020 initializing...');
+    
+    // Load translations first
+    await loadTranslations();
     
     // Initialize all components
     initializeTheme();
+    initializeLanguageToggle();
     initializeForms();
     initializeNavigation();
     
     // Try to initialize Supabase
     await initializeSupabase();
     
-    console.log('✅ EduFlex AI ready!');
+    // Apply initial language
+    const savedLanguage = localStorage.getItem('eduflex-language') || 'en';
+    switchLanguage(savedLanguage);
+    
+    console.log('✅ EduFlex AI NEP 2020 ready!');
 });
+
+/**
+ * Initialize language toggle functionality
+ */
+function initializeLanguageToggle() {
+    const languageToggle = document.getElementById('language-toggle');
+    
+    if (languageToggle) {
+        languageToggle.addEventListener('click', function() {
+            const newLanguage = currentLanguage === 'en' ? 'hi' : 'en';
+            switchLanguage(newLanguage);
+            showNotification(
+                newLanguage === 'en' ? 'Language changed to English' : 'भाषा हिंदी में बदली गई', 
+                'info'
+            );
+        });
+    }
+}
 
 /**
  * Initialize theme toggle functionality - FIXED
@@ -103,7 +194,7 @@ async function initializeSupabase() {
  * Initialize all form handlers - FIXED
  */
 function initializeForms() {
-    // Courses form
+    // Courses form - Enhanced for NEP 2020
     const coursesForm = document.getElementById('courses-form');
     if (coursesForm) {
         coursesForm.addEventListener('submit', handleAddCourse);
@@ -127,13 +218,25 @@ function initializeForms() {
         studentsForm.addEventListener('submit', handleAddStudent);
     }
     
-    // AI Generation
+    // Electives form - NEW NEP 2020 Feature
+    const electivesForm = document.getElementById('electives-form');
+    if (electivesForm) {
+        electivesForm.addEventListener('submit', handleAddElective);
+    }
+    
+    // Assessments form - NEW NEP 2020 Feature  
+    const assessmentsForm = document.getElementById('assessments-form');
+    if (assessmentsForm) {
+        assessmentsForm.addEventListener('submit', handleAddAssessment);
+    }
+    
+    // AI Generation - Enhanced for NEP 2020
     const generateBtn = document.getElementById('generate-timetable-btn');
     if (generateBtn) {
         generateBtn.addEventListener('click', handleGenerateTimetable);
     }
     
-    console.log('✅ Forms initialized');
+    console.log('✅ All forms initialized with NEP 2020 compliance');
 }
 
 /**
@@ -262,12 +365,18 @@ async function handleAddCourse(e) {
     const courseData = {
         name: formData.get('name').trim(),
         code: formData.get('code').trim().toUpperCase(),
-        type: formData.get('type')
+        type: formData.get('type'),
+        category: formData.get('category'),
+        credits: parseInt(formData.get('credits')) || 3,
+        department: formData.get('department')?.trim() || null,
+        semester: formData.get('semester') ? parseInt(formData.get('semester')) : null,
+        is_multidisciplinary: formData.has('is_multidisciplinary'),
+        description: formData.get('description')?.trim() || null
     };
     
     // Validate data
-    if (!courseData.name || !courseData.code || !courseData.type) {
-        showNotification('Please fill in all course fields', 'error');
+    if (!courseData.name || !courseData.code || !courseData.type || !courseData.category) {
+        showNotification('Please fill in all required fields', 'error');
         return;
     }
     
@@ -283,7 +392,10 @@ async function handleAddCourse(e) {
             if (error) throw error;
             
             addCourseToTable(data);
-            showNotification('✅ Course added successfully!', 'success');
+            showNotification(`✅ Course added successfully with ${data.credits} credits!`, 'success');
+            
+            // Update dropdowns in other forms
+            await populateCoursesDropdown();
         } else {
             // Demo mode - add to table with fake ID
             const demoData = { ...courseData, id: 'demo_' + Date.now() };
@@ -305,10 +417,22 @@ function addCourseToTable(course) {
     
     const row = document.createElement('tr');
     row.dataset.id = course.id;
+    
+    // Add NEP 2020 category badge styling
+    const categoryClass = course.category ? course.category.toLowerCase().replace(/ /g, '-') : 'core';
+    const multidisciplinaryBadge = course.is_multidisciplinary ? '<span class="badge badge-info">MD</span>' : '';
+    
     row.innerHTML = `
-        <td><strong>${course.name}</strong></td>
+        <td>
+            <strong>${course.name}</strong>
+            ${multidisciplinaryBadge}
+            ${course.description ? `<br><small class="text-muted">${course.description}</small>` : ''}
+        </td>
         <td><code>${course.code}</code></td>
         <td><span class="course-type ${course.type.toLowerCase()}">${course.type}</span></td>
+        <td><span class="category-badge ${categoryClass}">${course.category || 'Core'}</span></td>
+        <td><span class="credits-badge">${course.credits || 3} cr</span></td>
+        <td>${course.department || '-'}</td>
         <td>
             <button class="btn btn-danger btn-sm" onclick="deleteCourse('${course.id}')">
                 🗑️ Delete
@@ -1181,6 +1305,262 @@ window.generateNewTimetable = function() {
     document.getElementById('ai-hub')?.scrollIntoView({ behavior: 'smooth' });
 };
 
+// ==================== NEP 2020 FUNCTIONS ====================
+
+/**
+ * Handle elective enrollment - NEP 2020 Feature
+ */
+async function handleAddElective(event) {
+    event.preventDefault();
+    
+    const formData = new FormData(event.target);
+    const electiveData = {
+        student_id: formData.get('student_id'),
+        course_id: formData.get('course_id'),
+        enrollment_type: formData.get('enrollment_type'),
+        academic_year: formData.get('academic_year'),
+        semester: formData.get('semester'),
+        status: 'Enrolled'
+    };
+    
+    console.log('🎯 Enrolling student in elective:', electiveData);
+    
+    if (!isInitialized) {
+        console.log('Demo mode: Elective enrollment added locally');
+        event.target.reset();
+        showNotification('✨ Student enrolled in elective (demo mode)', 'success');
+        return;
+    }
+    
+    try {
+        const { data, error } = await supabase
+            .from('student_courses')
+            .insert([electiveData])
+            .select(`
+                *,
+                students(name, student_id),
+                courses(name, code, credits, category)
+            `);
+        
+        if (error) throw error;
+        
+        console.log('✅ Student enrolled in elective:', data);
+        
+        // Refresh the electives display
+        await fetchAndDisplayElectives();
+        
+        // Reset form
+        event.target.reset();
+        showNotification('🎯 Student successfully enrolled in elective!', 'success');
+        
+    } catch (error) {
+        console.error('❌ Failed to enroll student:', error);
+        showNotification('Failed to enroll student: ' + error.message, 'error');
+    }
+}
+
+/**
+ * Handle assessment scheduling - NEP 2020 Feature
+ */
+async function handleAddAssessment(event) {
+    event.preventDefault();
+    
+    const formData = new FormData(event.target);
+    const assessmentData = {
+        title: formData.get('title'),
+        type: formData.get('type'),
+        course_id: formData.get('course_id'),
+        faculty_id: formData.get('faculty_id'),
+        scheduled_date: formData.get('scheduled_date'),
+        scheduled_time: formData.get('scheduled_time') || null,
+        duration_minutes: parseInt(formData.get('duration_minutes')) || 60,
+        total_marks: parseInt(formData.get('total_marks')) || 100,
+        weightage: parseFloat(formData.get('weightage')) || 0,
+        room: formData.get('room') || null,
+        instructions: formData.get('instructions') || null,
+        status: 'Scheduled'
+    };
+    
+    console.log('📅 Scheduling assessment:', assessmentData);
+    
+    if (!isInitialized) {
+        console.log('Demo mode: Assessment scheduled locally');
+        event.target.reset();
+        showNotification('✨ Assessment scheduled (demo mode)', 'success');
+        return;
+    }
+    
+    try {
+        const { data, error } = await supabase
+            .from('assessments')
+            .insert([assessmentData])
+            .select(`
+                *,
+                courses(name, code),
+                faculty(name)
+            `);
+        
+        if (error) throw error;
+        
+        console.log('✅ Assessment scheduled:', data);
+        
+        // Refresh the assessments display
+        await fetchAndDisplayAssessments();
+        
+        // Reset form
+        event.target.reset();
+        showNotification('📅 Assessment scheduled successfully!', 'success');
+        
+    } catch (error) {
+        console.error('❌ Failed to schedule assessment:', error);
+        showNotification('Failed to schedule assessment: ' + error.message, 'error');
+    }
+}
+
+/**
+ * Fetch and display electives enrollments
+ */
+async function fetchAndDisplayElectives() {
+    if (!isInitialized) return;
+    
+    try {
+        const { data: enrollments, error } = await supabase
+            .from('student_courses')
+            .select(`
+                *,
+                students(name, student_id),
+                courses(name, code, credits, category)
+            `)
+            .order('created_at', { ascending: false });
+        
+        if (error) throw error;
+        
+        const tbody = document.getElementById('electives-tbody');
+        if (tbody) {
+            tbody.innerHTML = '';
+            enrollments.forEach(enrollment => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${enrollment.students?.name || 'N/A'}</td>
+                    <td>${enrollment.courses?.name || 'N/A'} (${enrollment.courses?.code || 'N/A'})</td>
+                    <td>${enrollment.courses?.credits || 0} cr</td>
+                    <td><span class="badge badge-${enrollment.enrollment_type.toLowerCase()}">${enrollment.enrollment_type}</span></td>
+                    <td>${enrollment.academic_year}</td>
+                    <td><span class="status-badge ${enrollment.status.toLowerCase()}">${enrollment.status}</span></td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="deleteElective('${enrollment.id}')">
+                            🗑️ Remove
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        console.log(`📊 Loaded ${enrollments.length} elective enrollments`);
+    } catch (error) {
+        console.error('Error fetching electives:', error);
+        showNotification('Failed to load electives', 'error');
+    }
+}
+
+/**
+ * Fetch and display assessments
+ */
+async function fetchAndDisplayAssessments() {
+    if (!isInitialized) return;
+    
+    try {
+        const { data: assessments, error } = await supabase
+            .from('assessments')
+            .select(`
+                *,
+                courses(name, code),
+                faculty(name)
+            `)
+            .order('scheduled_date', { ascending: true });
+        
+        if (error) throw error;
+        
+        const tbody = document.getElementById('assessments-tbody');
+        if (tbody) {
+            tbody.innerHTML = '';
+            assessments.forEach(assessment => {
+                const row = document.createElement('tr');
+                const dateTime = assessment.scheduled_time 
+                    ? `${assessment.scheduled_date} ${assessment.scheduled_time}`
+                    : assessment.scheduled_date;
+                    
+                row.innerHTML = `
+                    <td>${assessment.title}</td>
+                    <td>${assessment.courses?.name || 'N/A'}</td>
+                    <td><span class="assessment-type ${assessment.type.toLowerCase()}">${assessment.type}</span></td>
+                    <td>${dateTime}</td>
+                    <td>${assessment.duration_minutes} min</td>
+                    <td>${assessment.total_marks}</td>
+                    <td><span class="status-badge ${assessment.status.toLowerCase()}">${assessment.status}</span></td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" onclick="deleteAssessment('${assessment.id}')">
+                            🗑️ Cancel
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        console.log(`📋 Loaded ${assessments.length} assessments`);
+    } catch (error) {
+        console.error('Error fetching assessments:', error);
+        showNotification('Failed to load assessments', 'error');
+    }
+}
+
+// Delete functions for new features
+async function deleteElective(enrollmentId) {
+    if (!confirm('Are you sure you want to remove this enrollment?')) return;
+    
+    try {
+        if (isInitialized) {
+            const { error } = await supabase
+                .from('student_courses')
+                .delete()
+                .eq('id', enrollmentId);
+            
+            if (error) throw error;
+        }
+        
+        await fetchAndDisplayElectives();
+        showNotification('Enrollment removed successfully', 'success');
+        
+    } catch (error) {
+        console.error('Error removing enrollment:', error);
+        showNotification('Failed to remove enrollment', 'error');
+    }
+}
+
+async function deleteAssessment(assessmentId) {
+    if (!confirm('Are you sure you want to cancel this assessment?')) return;
+    
+    try {
+        if (isInitialized) {
+            const { error } = await supabase
+                .from('assessments')
+                .delete()
+                .eq('id', assessmentId);
+            
+            if (error) throw error;
+        }
+        
+        await fetchAndDisplayAssessments();
+        showNotification('Assessment cancelled successfully', 'success');
+        
+    } catch (error) {
+        console.error('Error cancelling assessment:', error);
+        showNotification('Failed to cancel assessment', 'error');
+    }
+}
+
 // ==================== GLOBAL FUNCTIONS ====================
 
 // Make delete functions globally available
@@ -1188,5 +1568,7 @@ window.deleteCourse = deleteCourse;
 window.deleteFaculty = deleteFaculty;
 window.deleteStudent = deleteStudent;
 window.deleteFacultySubject = deleteFacultySubject;
+window.deleteElective = deleteElective;
+window.deleteAssessment = deleteAssessment;
 
-console.log('🚀 EduFlex AI script loaded successfully!');
+console.log('🚀 EduFlex AI NEP 2020 script loaded successfully!');
