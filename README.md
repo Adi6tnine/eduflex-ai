@@ -271,4 +271,4 @@ For support, email support@eduflex-ai.com or create an issue in this repository.
 <div align="center">
   <p><strong>Made with ❤️ for Smart India Hackathon 2025</strong></p>
   <p>🚀 <a href="https://your-deployment-url.vercel.app">Try EduFlex AI Now</a> 🚀</p>
-</div>
+</div>"# eduflex-ai" 
