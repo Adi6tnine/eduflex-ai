@@ -98,83 +98,276 @@ document.addEventListener('DOMContentLoaded', function() {
         studentsTbody.appendChild(row);
     }
 
-    function generateTimetable() {
+    async function generateTimetable() {
         // Show loading state
         generateBtn.disabled = true;
         btnText.classList.add('hidden');
         spinner.classList.remove('hidden');
 
-        // Simulate AI generation (replace with actual API call)
-        setTimeout(() => {
+        try {
+            // Collect all data from the forms/tables
+            const courses = collectCoursesData();
+            const faculty = collectFacultyData();
+            const students = collectStudentsData();
+            const constraints = collectConstraints();
+
+            // Validate that we have data to work with
+            if (courses.length === 0 || faculty.length === 0 || students.length === 0) {
+                throw new Error('Please add at least one course, faculty member, and student before generating a timetable.');
+            }
+
+            // Call our secure backend API
+            const response = await fetch('/api/generate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    courses,
+                    faculty,
+                    students,
+                    constraints
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to generate timetable');
+            }
+
+            const result = await response.json();
+            
+            // Show the AI-generated timetable
+            showGeneratedTimetable(result);
+
+        } catch (error) {
+            console.error('Timetable generation failed:', error);
+            showError(error.message);
+        } finally {
             // Hide loading state
             generateBtn.disabled = false;
             btnText.classList.remove('hidden');
             spinner.classList.add('hidden');
-
-            // Show generated timetable
-            showGeneratedTimetable();
-        }, 3000);
+        }
     }
 
-    function showGeneratedTimetable() {
+    // Helper functions to collect data from tables
+    function collectCoursesData() {
+        const courses = [];
+        const rows = coursesTbody.querySelectorAll('tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 3) {
+                courses.push({
+                    name: cells[0].textContent.trim(),
+                    code: cells[1].textContent.trim(),
+                    type: cells[2].textContent.trim()
+                });
+            }
+        });
+        return courses;
+    }
+
+    function collectFacultyData() {
+        const faculty = [];
+        const rows = facultyTbody.querySelectorAll('tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 2) {
+                faculty.push({
+                    name: cells[0].textContent.trim(),
+                    email: cells[1].textContent.trim()
+                });
+            }
+        });
+        return faculty;
+    }
+
+    function collectStudentsData() {
+        const students = [];
+        const rows = studentsTbody.querySelectorAll('tr');
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 2) {
+                students.push({
+                    name: cells[0].textContent.trim(),
+                    student_id: cells[1].textContent.trim()
+                });
+            }
+        });
+        return students;
+    }
+
+    function collectConstraints() {
+        const generationName = document.getElementById('generation-name').value;
+        const generationParams = document.getElementById('generation-params').value;
+        
+        let constraints = {
+            generationName: generationName || 'Untitled Generation'
+        };
+        
+        // Parse custom parameters if provided
+        if (generationParams.trim()) {
+            try {
+                const customParams = JSON.parse(generationParams);
+                constraints = { ...constraints, ...customParams };
+            } catch (e) {
+                console.warn('Invalid JSON in parameters, using defaults');
+            }
+        }
+        
+        return constraints;
+    }
+
+    function showGeneratedTimetable(result) {
         const noResults = document.getElementById('no-results');
         const timetableDisplay = document.getElementById('timetable-display');
         
         noResults.classList.add('hidden');
         timetableDisplay.classList.remove('hidden');
         
-        // Sample timetable structure
+        // Generate timetable HTML from AI response
+        const timetableHtml = generateTimetableHTML(result.timetable);
+        const summaryHtml = generateSummaryHTML(result);
+        
         timetableDisplay.innerHTML = `
-            <h3>Generated Timetable - ${new Date().toLocaleDateString()}</h3>
-            <div class="timetable-grid">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Time</th>
-                            <th>Monday</th>
-                            <th>Tuesday</th>
-                            <th>Wednesday</th>
-                            <th>Thursday</th>
-                            <th>Friday</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>9:00 AM - 10:00 AM</td>
-                            <td>Data Structures (CS201)</td>
-                            <td>Database Systems (CS301)</td>
-                            <td>Data Structures (CS201)</td>
-                            <td>Web Development (CS401)</td>
-                            <td>Database Lab (CS301L)</td>
-                        </tr>
-                        <tr>
-                            <td>10:00 AM - 11:00 AM</td>
-                            <td>Web Development (CS401)</td>
-                            <td>Data Structures Lab (CS201L)</td>
-                            <td>Database Systems (CS301)</td>
-                            <td>Data Structures (CS201)</td>
-                            <td>Web Development (CS401)</td>
-                        </tr>
-                        <tr>
-                            <td>11:00 AM - 12:00 PM</td>
-                            <td>Database Systems (CS301)</td>
-                            <td>Web Development (CS401)</td>
-                            <td>Data Structures Lab (CS201L)</td>
-                            <td>Database Systems (CS301)</td>
-                            <td>Data Structures (CS201)</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="timetable-header">
+                <h3>AI Generated Timetable</h3>
+                <p class="text-secondary">Generated on ${new Date(result.timestamp).toLocaleString()}</p>
+                <p class="text-secondary">Generation ID: ${result.generationId}</p>
             </div>
-            <div style="margin-top: 1rem;">
-                <button class="btn btn-primary">Export to PDF</button>
-                <button class="btn btn-success">Save to Database</button>
+            
+            ${summaryHtml}
+            
+            <div class="timetable-grid">
+                ${timetableHtml}
+            </div>
+            
+            <div class="timetable-actions" style="margin-top: 1rem;">
+                <button class="btn btn-primary" onclick="exportToPDF()">Export to PDF</button>
+                <button class="btn btn-success" onclick="saveToDatabase()">Save to Database</button>
+                <button class="btn btn-secondary" onclick="generateNewTimetable()">Generate New</button>
             </div>
         `;
         
         // Scroll to results
         document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
     }
+
+    function generateTimetableHTML(timetable) {
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        const timeSlots = getUniqueTimeSlots(timetable);
+        
+        let html = `
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        ${days.map(day => `<th>${day}</th>`).join('')}
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+        
+        timeSlots.forEach(time => {
+            html += `<tr><td class="time-slot">${time}</td>`;
+            days.forEach(day => {
+                const daySchedule = timetable.timetable ? timetable.timetable[day] : timetable[day];
+                const slot = daySchedule?.find(s => s.time === time);
+                if (slot) {
+                    html += `
+                        <td class="schedule-slot">
+                            <div class="course-info">
+                                <strong>${slot.course}</strong><br>
+                                <small>👨‍🏫 ${slot.faculty}</small><br>
+                                <small>🏛️ ${slot.room}</small><br>
+                                <span class="course-type ${slot.type.toLowerCase()}">${slot.type}</span>
+                            </div>
+                        </td>
+                    `;
+                } else {
+                    html += '<td class="empty-slot">-</td>';
+                }
+            });
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+        return html;
+    }
+
+    function generateSummaryHTML(result) {
+        const summary = result.timetable?.summary || result.summary;
+        if (!summary) return '';
+        
+        return `
+            <div class="generation-summary">
+                <h4>Generation Summary</h4>
+                <div class="summary-stats">
+                    <span class="stat">📚 Total Classes: ${summary.totalClasses || 'N/A'}</span>
+                    <span class="stat">👨‍🏫 Faculty Utilization: ${summary.facultyUtilization || 'N/A'}</span>
+                    <span class="stat">⚠️ Conflicts: ${summary.constraintsViolated?.length || 0}</span>
+                </div>
+                ${summary.recommendations?.length ? `
+                    <div class="recommendations">
+                        <h5>💡 Recommendations:</h5>
+                        <ul>${summary.recommendations.map(rec => `<li>${rec}</li>`).join('')}</ul>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }
+
+    function getUniqueTimeSlots(timetable) {
+        const slots = new Set();
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        
+        days.forEach(day => {
+            const daySchedule = timetable.timetable ? timetable.timetable[day] : timetable[day];
+            if (daySchedule) {
+                daySchedule.forEach(slot => {
+                    if (slot.time) slots.add(slot.time);
+                });
+            }
+        });
+        
+        return Array.from(slots).sort();
+    }
+
+    function showError(message) {
+        const timetableDisplay = document.getElementById('timetable-display');
+        timetableDisplay.classList.remove('hidden');
+        timetableDisplay.innerHTML = `
+            <div class="error-message">
+                <h3>❌ Generation Failed</h3>
+                <p>${message}</p>
+                <button class="btn btn-primary" onclick="location.reload()">Try Again</button>
+            </div>
+        `;
+        
+        // Scroll to results
+        document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Helper functions for actions
+    window.exportToPDF = function() {
+        alert('PDF export functionality will be implemented with a PDF library.');
+    };
+
+    window.saveToDatabase = function() {
+        alert('Database save functionality will be implemented with backend integration.');
+    };
+
+    window.generateNewTimetable = function() {
+        const noResults = document.getElementById('no-results');
+        const timetableDisplay = document.getElementById('timetable-display');
+        
+        noResults.classList.remove('hidden');
+        timetableDisplay.classList.add('hidden');
+        
+        // Scroll back to AI hub
+        document.getElementById('ai-hub').scrollIntoView({ behavior: 'smooth' });
+    };
 
     // Smooth scrolling for navigation links
     document.querySelectorAll('#nav a').forEach(link => {

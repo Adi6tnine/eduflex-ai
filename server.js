@@ -1,0 +1,312 @@
+// EduFlex AI - Express Server
+// Handles static file serving and API routes for AI timetable generation
+
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Middleware
+app.use(express.json({ limit: '10mb' }));
+app.use(express.static('.'));
+
+// Import the API handler
+async function loadApiHandler() {
+    try {
+        // Read the ES module and convert it to work with CommonJS
+        const apiCode = fs.readFileSync('./api/generate.js', 'utf8');
+        
+        // Create a simple handler wrapper that can work with our API code
+        return async (req, res) => {
+            try {
+                // Validate HTTP method
+                if (req.method !== 'POST') {
+                    return res.status(405).json({ 
+                        error: 'Method not allowed. Only POST requests are accepted.',
+                        allowedMethods: ['POST']
+                    });
+                }
+
+                // Parse and validate request body data
+                const { courses, faculty, students, constraints = {} } = req.body;
+                
+                if (!courses || !Array.isArray(courses) || courses.length === 0) {
+                    return res.status(400).json({ 
+                        error: 'Courses data is required and must be a non-empty array' 
+                    });
+                }
+                
+                if (!faculty || !Array.isArray(faculty) || faculty.length === 0) {
+                    return res.status(400).json({ 
+                        error: 'Faculty data is required and must be a non-empty array' 
+                    });
+                }
+                
+                if (!students || !Array.isArray(students) || students.length === 0) {
+                    return res.status(400).json({ 
+                        error: 'Students data is required and must be a non-empty array' 
+                    });
+                }
+
+                // Get OpenAI API key
+                const openaiApiKey = process.env.OPENAI_API_KEY;
+                
+                if (!openaiApiKey) {
+                    console.error('OpenAI API key not found in environment variables');
+                    return res.status(500).json({ 
+                        error: 'Server configuration error: Missing API credentials' 
+                    });
+                }
+
+                // Build prompt
+                const prompt = buildSchedulingPrompt(courses, faculty, students, constraints);
+
+                // Call OpenAI
+                const openaiResponse = await callOpenAI(prompt, openaiApiKey);
+                
+                if (!openaiResponse.success) {
+                    throw new Error(openaiResponse.error);
+                }
+
+                // Process response
+                const generatedTimetable = parseAndValidateTimetable(openaiResponse.data);
+                
+                return res.status(200).json({
+                    success: true,
+                    timetable: generatedTimetable,
+                    generationId: generateUniqueId(),
+                    timestamp: new Date().toISOString(),
+                    metadata: {
+                        coursesCount: courses.length,
+                        facultyCount: faculty.length,
+                        studentsCount: students.length,
+                        constraintsApplied: Object.keys(constraints).length
+                    }
+                });
+
+            } catch (error) {
+                console.error('Timetable generation error:', error);
+                
+                return res.status(500).json({
+                    error: error.message || 'Internal server error during timetable generation',
+                    timestamp: new Date().toISOString()
+                });
+            }
+        };
+    } catch (error) {
+        console.error('Failed to load API handler:', error);
+        return (req, res) => {
+            res.status(500).json({ error: 'Server initialization error' });
+        };
+    }
+}
+
+// Helper functions (copied from generate.js)
+function buildSchedulingPrompt(courses, faculty, students, constraints) {
+    const defaultConstraints = {
+        maxHoursPerDay: 8,
+        breakDuration: 30,
+        workingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        timeSlots: ['9:00-10:00', '10:00-11:00', '11:00-12:00', '12:00-13:00', '13:00-14:00', '14:00-15:00', '15:00-16:00', '16:00-17:00'],
+        ...constraints
+    };
+
+    return `You are an expert university scheduling AI assistant. Generate an optimized weekly timetable based on the following data and constraints.
+
+**INSTITUTIONAL DATA:**
+
+**Courses (${courses.length} total):**
+${courses.map(course => `- ${course.name} (${course.code}) - Type: ${course.type}`).join('\n')}
+
+**Faculty (${faculty.length} total):**
+${faculty.map(f => `- ${f.name} (${f.email})`).join('\n')}
+
+**Students: ${students.length} enrolled**
+
+**SCHEDULING CONSTRAINTS:**
+1. **No Faculty Double-Booking**: Each faculty member can only teach one class at a time
+2. **Lab Room Requirements**: Lab courses (type: "Lab") must be scheduled in designated lab time slots
+3. **Working Hours**: ${defaultConstraints.timeSlots.join(', ')} on ${defaultConstraints.workingDays.join(', ')}
+4. **Maximum Daily Hours**: ${defaultConstraints.maxHoursPerDay} hours per day maximum
+5. **Break Time**: Minimum ${defaultConstraints.breakDuration} minutes between consecutive classes
+6. **Course Distribution**: Distribute courses evenly across the week
+7. **Lab-Lecture Coordination**: Lab sessions should follow their corresponding lecture courses
+
+**OPTIMIZATION GOALS:**
+- Minimize gaps in student schedules
+- Balance faculty workload across days
+- Optimize room utilization
+- Ensure proper sequencing of related courses
+
+**OUTPUT FORMAT:**
+Return a valid JSON object with this exact structure:
+
+{
+  "success": true,
+  "timetable": {
+    "Monday": [
+      {
+        "time": "9:00-10:00",
+        "course": "Course Name (Course Code)",
+        "faculty": "Faculty Name",
+        "type": "Lecture|Lab",
+        "room": "Room Number"
+      }
+    ],
+    "Tuesday": [...],
+    "Wednesday": [...],
+    "Thursday": [...],
+    "Friday": [...]
+  },
+  "summary": {
+    "totalClasses": 0,
+    "facultyUtilization": "75%",
+    "constraintsViolated": [],
+    "recommendations": ["optimization suggestions"]
+  }
+}
+
+**IMPORTANT:**
+- Return ONLY valid JSON, no additional text
+- Ensure all constraints are satisfied
+- Include proper course-faculty assignments
+- Generate realistic room assignments (Room-101, Lab-A, etc.)
+- Verify no scheduling conflicts exist
+
+Generate the optimal timetable now:`;
+}
+
+async function callOpenAI(prompt, apiKey) {
+    try {
+        const fetch = (await import('node-fetch')).default;
+        
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+                model: 'gpt-4',
+                messages: [
+                    {
+                        role: 'system',
+                        content: 'You are a university scheduling expert. Generate optimal timetables in valid JSON format only.'
+                    },
+                    {
+                        role: 'user',
+                        content: prompt
+                    }
+                ],
+                max_tokens: 2000,
+                temperature: 0.3,
+                response_format: { type: "json_object" }
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(`OpenAI API error: ${errorData.error?.message || 'Unknown error'}`);
+        }
+
+        const data = await response.json();
+        
+        if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+            throw new Error('Invalid response format from OpenAI API');
+        }
+
+        const content = data.choices[0].message.content;
+        const parsedContent = JSON.parse(content);
+
+        return {
+            success: true,
+            data: parsedContent
+        };
+
+    } catch (error) {
+        console.error('OpenAI API call failed:', error);
+        return {
+            success: false,
+            error: error.message
+        };
+    }
+}
+
+function parseAndValidateTimetable(aiResponse) {
+    if (!aiResponse || typeof aiResponse !== 'object') {
+        throw new Error('Invalid timetable format received from AI');
+    }
+
+    if (!aiResponse.timetable || typeof aiResponse.timetable !== 'object') {
+        throw new Error('Missing timetable data in AI response');
+    }
+
+    const requiredDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    for (const day of requiredDays) {
+        if (!Array.isArray(aiResponse.timetable[day])) {
+            aiResponse.timetable[day] = [];
+        }
+    }
+
+    Object.keys(aiResponse.timetable).forEach(day => {
+        aiResponse.timetable[day] = aiResponse.timetable[day].map(slot => {
+            return {
+                time: slot.time || 'TBD',
+                course: slot.course || 'Unassigned',
+                faculty: slot.faculty || 'TBD',
+                type: slot.type || 'Lecture',
+                room: slot.room || 'TBD'
+            };
+        });
+    });
+
+    return {
+        timetable: aiResponse.timetable,
+        summary: aiResponse.summary || {
+            totalClasses: 0,
+            facultyUtilization: '0%',
+            constraintsViolated: [],
+            recommendations: []
+        },
+        validation: {
+            status: 'success',
+            timestamp: new Date().toISOString()
+        }
+    };
+}
+
+function generateUniqueId() {
+    return 'gen_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+}
+
+// Initialize and start server
+async function startServer() {
+    // Install node-fetch for OpenAI API calls
+    try {
+        await import('node-fetch');
+    } catch (e) {
+        console.log('Installing node-fetch...');
+        const { execSync } = require('child_process');
+        execSync('npm install node-fetch@2', { stdio: 'inherit' });
+    }
+
+    const apiHandler = await loadApiHandler();
+    
+    // API Routes
+    app.post('/api/generate', apiHandler);
+    
+    // Serve main page
+    app.get('/', (req, res) => {
+        res.sendFile(path.join(__dirname, 'index.html'));
+    });
+    
+    // Start server
+    app.listen(PORT, '0.0.0.0', () => {
+        console.log(`✅ EduFlex AI Server running on http://0.0.0.0:${PORT}`);
+        console.log(`🚀 Ready to generate AI-powered timetables!`);
+    });
+}
+
+startServer().catch(console.error);
